@@ -7,6 +7,7 @@ import type { ApiPrice, Comparison, PriceHistoryPoint, ProductDetailResult, Stor
 import { BrandIcon } from "@/shared/components/BrandIcon";
 import { useImageFallback } from "@/shared/hooks/useImageFallback";
 import { readCatalogReturn } from "@/shared/navigation/catalogReturn";
+import { setCurrentPerfume } from "../domain/currentPerfume";
 import { countStores, isCollaboratorStore, mercadoLibreLinks } from "../domain/stores";
 import { OutboundLink } from "@/shared/analytics/OutboundLink";
 import styles from "./ProductDetail.module.css";
@@ -245,6 +246,12 @@ export function ProductDetail({ productId, backHref: backHrefProp, initialResult
     if (initialResult) return;
     void loadProduct();
   }, [initialResult, loadProduct]);
+
+  // NichoBot puede ofrecer "este perfume" sin volver a pedir sus datos.
+  useEffect(() => {
+    setCurrentPerfume(result);
+    return () => setCurrentPerfume(null);
+  }, [result]);
 
   const offers = useMemo(() => offersByStore(result?.prices ?? []), [result]);
   const buyable = offers.filter(isAvailable);

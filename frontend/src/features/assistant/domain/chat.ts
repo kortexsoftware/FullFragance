@@ -5,7 +5,25 @@ import { mercadoLibreLinks, storeLabel } from "@/features/catalog/domain/stores"
 // Estado y textos de NichoBot. Todo lo de este archivo es puro: las peticiones
 // viven en answers.ts y el DOM en los componentes.
 
-export type Topic = "offers" | "ask" | "brand" | "cheapest" | "favorites" | "contact" | "search";
+/** Flujos que parten eligiendo uno o dos perfumes. */
+export type PickTopic = "cheaper" | "worth" | "compare";
+export type Topic = "offers" | "ask" | "brand" | "cheapest" | "favorites" | "contact" | "search" | "gift" | PickTopic;
+export type ChipTopic = Exclude<Topic, "search">;
+
+/** Perfume elegido en un flujo; el precio es el que ya se le mostró. */
+export type Picked = { id: string; title: string; meta: string; brand: string; price: number | null };
+
+/** Lo avanzado en un flujo. Viaja en cada pregunta, así "Reintentar" lo conserva. */
+export type TurnContext = {
+  productId?: string;
+  /** Opción elegida en cada paso del buscador de regalos. */
+  gift?: number[];
+  picked?: Picked[];
+  /** Texto escrito para elegir un perfume. */
+  query?: string;
+};
+
+export type Option = { label: string; detail?: string; topic: ChipTopic; context: TurnContext };
 
 export type ProductCard = {
   id: string;
@@ -17,7 +35,12 @@ export type ProductCard = {
   savings: number;
   savingsPct: number;
   soldOut: boolean;
+  /** Diferencia de precio con el perfume elegido. */
+  note?: string;
 };
+
+/** Una de las dos columnas al comparar. Las filas vienen en el mismo orden. */
+export type CompareColumn = Pick<ProductCard, "id" | "title" | "image" | "price" | "store" | "soldOut"> & { rows: { label: string; value: string }[] };
 
 /** Perfume que tiene una sola tienda: se compra allá, no hay ficha propia. */
 export type StoreCard = {
@@ -46,22 +69,25 @@ export type Answer = {
   others?: ProductCard[];
   storeCards?: StoreCard[];
   link?: { href: string; label: string };
+  /** Siguiente paso de un flujo: cada opción es una pregunta nueva. */
+  options?: Option[];
+  facts?: { label: string; value: string }[];
+  compare?: [CompareColumn, CompareColumn];
   empty?: boolean;
 };
 
-export type Turn = {
+export type Turn = TurnContext & {
   id: number;
   topic: Topic;
   /** Lo que "dijo" la persona: el texto buscado o la etiqueta del botón. */
   said: string;
-  productId?: string;
   status: "loading" | "done" | "error";
   answer?: Answer;
   error?: string;
 };
 
 export type ChatAction =
-  | { type: "start"; id: number; topic: Topic; said: string; productId?: string }
+  | ({ type: "start"; id: number; topic: Topic; said: string } & TurnContext)
   | { type: "answer"; id: number; answer: Answer }
   | { type: "fail"; id: number; error: string };
 
@@ -71,8 +97,8 @@ const MAX_TURNS = 12;
 export function chatReducer(turns: Turn[], action: ChatAction): Turn[] {
   switch (action.type) {
     case "start": {
-      const { id, topic, said, productId } = action;
-      return [...turns.filter(turn => turn.status !== "loading"), { id, topic, said, productId, status: "loading" as const }].slice(-MAX_TURNS);
+      const { id, topic, said, productId, gift, picked, query } = action;
+      return [...turns.filter(turn => turn.status !== "loading"), { id, topic, said, productId, gift, picked, query, status: "loading" as const }].slice(-MAX_TURNS);
     }
     case "answer":
     case "fail":
@@ -85,19 +111,36 @@ export function chatReducer(turns: Turn[], action: ChatAction): Turn[] {
   }
 }
 
-export const CHIP_LABELS: Record<Exclude<Topic, "search">, string> = {
+export const CHIP_LABELS: Record<ChipTopic, string> = {
   offers: "🔥 Ofertas de hoy",
   ask: "🔍 Buscar perfume",
   cheapest: "💰 El más barato",
   favorites: "♡ Mis favoritos",
   contact: "✉️ Contacto",
   brand: "Buscar por marca",
+  gift: "🎁 Un regalo",
+  cheaper: "✨ Parecido más barato",
+  worth: "📉 ¿Conviene hoy?",
+  compare: "⚖️ Comparar dos",
 };
 
-export const WELCOME_CHIPS = ["offers", "ask", "cheapest", "favorites", "contact"] as const;
+export const WELCOME_CHIPS = ["offers", "ask", "cheapest", "favorites"] as const;
+export const GUIDE_CHIPS = ["gift", "cheaper", "worth", "compare"] as const;
 
-export function followUps(turn: Turn): Exclude<Topic, "search">[] {
+export const PICKS_NEEDED: Record<PickTopic, number> = { cheaper: 1, worth: 1, compare: 2 };
+export const isPickTopic = (topic: Topic): topic is PickTopic => topic in PICKS_NEEDED;
+
+/** El flujo espera un perfume: lo que se escriba ahora es para elegirlo. */
+export function isPicking(turn?: Turn): turn is Turn & { topic: PickTopic } {
+  return Boolean(turn && turn.status !== "loading" && isPickTopic(turn.topic) && (turn.picked?.length ?? 0) < PICKS_NEEDED[turn.topic]);
+}
+
+export function followUps(turn: Turn): ChipTopic[] {
   if (turn.status === "loading") return [];
+  // A mitad de un flujo sólo se ofrece salir a la búsqueda normal.
+  if (isPicking(turn)) return ["ask"];
+  if (turn.topic === "gift") return turn.answer?.cards ? ["offers", "ask"] : [];
+  if (isPickTopic(turn.topic)) return GUIDE_CHIPS.filter(topic => topic !== turn.topic && topic !== "gift");
   if (turn.topic === "search") return turn.answer?.empty ? ["brand", "offers"] : ["ask", "offers", "favorites"];
   if (turn.topic === "ask" || turn.topic === "brand") return [];
   return (["offers", "ask", "cheapest", "contact"] as const).filter(topic => topic !== turn.topic).slice(0, 3);
@@ -106,6 +149,8 @@ export function followUps(turn: Turn): Exclude<Topic, "search">[] {
 export function loadingText(topic: Topic, storeCount?: number) {
   if (topic === "offers") return "Buscando las ofertas de hoy…";
   if (topic === "favorites") return "Buscando tus favoritos…";
+  if (topic === "worth") return "Revisando sus precios…";
+  if (topic === "compare") return "Comparando precios…";
   return storeCount ? `Buscando en ${storeCount} tiendas…` : "Buscando en las tiendas…";
 }
 
@@ -148,7 +193,9 @@ const productTitle = (product: Pick<ApiProduct, "name" | "brand">) => {
   return product.brand && product.brand !== "Sin marca" ? `${product.brand} ${name}` : name;
 };
 
-function baseCard(product: ApiProduct) {
+export const productHref = (id: string) => `/perfumes/${encodeURIComponent(id)}`;
+
+export function baseCard(product: Pick<ApiProduct, "id" | "name" | "brand" | "imageUrl" | "imageUrls"> & { unit?: string }) {
   return {
     id: product.id,
     title: productTitle(product),

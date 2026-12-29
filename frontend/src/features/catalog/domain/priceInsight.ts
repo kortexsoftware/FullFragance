@@ -1,4 +1,5 @@
 import type { ApiPrice, StorePriceHistoryPoint } from "@/shared/api/types";
+import { money } from "./display";
 
 /** Con menos fechas no se afirma si el precio de hoy es bueno o malo. */
 export const MIN_INSIGHT_DATES = 10;
@@ -74,4 +75,24 @@ export function priceInsight(prices: ApiPrice[], storeHistory: StorePriceHistory
     since: daily[0].date,
     leader: tied ? null : { storeName: ranking[0][0], dates: ranking[0][1] },
   };
+}
+
+const longDate = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "long", timeZone: "UTC" });
+export const dateLabel = (date: string) => longDate.format(new Date(`${date}T12:00:00Z`));
+
+/** Lo que lee la persona: lo usan la ficha y NichoBot, siempre con las mismas palabras. */
+export function verdictText({ verdict, current, currentStore, typical, lowest, lowestDate }: PriceInsight) {
+  const difference = money.format(Math.abs(typical - current));
+  switch (verdict) {
+    case "flat":
+      return `El precio más barato no se ha movido de ${money.format(current)} en todo el período. No hay señal de que esperar sirva.`;
+    case "lowest":
+      return `Buen momento: ${currentStore} lo tiene a ${money.format(current)}, el precio más bajo que hemos registrado en el período.`;
+    case "below":
+      return `Está ${difference} bajo su precio habitual, aunque el ${dateLabel(lowestDate)} se pudo comprar a ${money.format(lowest)}.`;
+    case "above":
+      return `Hoy está ${difference} sobre su precio habitual. Si no tienes apuro, puede convenir esperar: el ${dateLabel(lowestDate)} estuvo a ${money.format(lowest)}.`;
+    default:
+      return `Está en su precio habitual. El más bajo del período fue ${money.format(lowest)}, el ${dateLabel(lowestDate)}.`;
+  }
 }

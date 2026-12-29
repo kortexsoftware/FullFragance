@@ -1,7 +1,8 @@
 import { api, ApiError } from "@/shared/api/client";
-import type { Comparison } from "@/shared/api/types";
+import type { Comparison, ProductDetailResult } from "@/shared/api/types";
 import { loadDeals } from "@/features/catalog/domain/homeData";
-import { bestMatchFirst, busyText, comparisonCard, dealCard, resultText, storeCard, storeCardsText, storeRows, type Answer } from "./chat";
+import { bestMatchFirst, busyText, comparisonCard, dealCard, resultText, storeCard, storeCardsText, storeRows, type Answer, type Picked, type PickTopic } from "./chat";
+import { cheaperResult, compareResult, enoughGifts, giftCards, giftParams, giftResult, giftWantsLasting, pickResults, worthResult } from "./guides";
 
 const VISIBLE = 3;
 const VISIBLE_STORE_CARDS = 4;
@@ -108,6 +109,53 @@ async function comparedAnswer([first, ...rest]: Comparison[], signal: AbortSigna
     stores: storeRows(prices, detail?.affiliateLinks),
     others: rest.slice(0, VISIBLE - 1).map(comparisonCard),
   };
+}
+
+// ---------- Flujos guiados: como máximo dos peticiones por respuesta ----------
+
+const GIFT_POOL = 24;
+
+export async function giftAnswer(gift: number[], signal: AbortSignal): Promise<Answer> {
+  const load = async (extra: Record<string, string> = {}) => {
+    const params = new URLSearchParams({ ...giftParams(gift), pageSize: String(GIFT_POOL), ...extra });
+    return (await api.searchCatalog(params, { signal, authenticated: false })).items;
+  };
+  const items = await load();
+  const cards = giftCards(items, gift);
+  // Si no hay más páginas, pedir sólo EDP no agregaría nada nuevo.
+  if (!giftWantsLasting(gift) || enoughGifts(cards, gift) || items.length < GIFT_POOL) return giftResult(cards, gift);
+  const lasting = await load({ concentration: "EDP" }).catch(() => []);
+  return giftResult(giftCards([...items, ...lasting], gift), gift);
+}
+
+/** Lo escrito a mitad de un flujo: muestra candidatos para elegir. */
+export async function pickAnswer(topic: PickTopic, picked: Picked[], query: string, signal: AbortSignal): Promise<Answer> {
+  return pickResults(topic, picked, query, (await api.suggest(query, signal)).products);
+}
+
+/** `open` es la ficha que la persona tiene abierta: si es el mismo perfume, no se pide de nuevo. */
+export async function cheaperAnswer(perfume: Picked, signal: AbortSignal, open?: ProductDetailResult | null): Promise<Answer> {
+  const known = open?.product.id === perfume.id ? open.dupes : null;
+  const [dupes, similar] = await Promise.allSettled([
+    known ?? api.productDupes(perfume.id, { signal, authenticated: false }),
+    api.similarProducts(perfume.id),
+  ]);
+  // Con una de las dos basta para responder, salvo que no traiga nada.
+  const failed = [dupes, similar].find(result => result.status === "rejected");
+  const answer = cheaperResult(perfume, dupes.status === "fulfilled" ? dupes.value : null, similar.status === "fulfilled" ? similar.value : []);
+  if (failed && !answer.cards) throw failed.reason;
+  return answer;
+}
+
+const detailOf = (id: string, signal: AbortSignal, open?: ProductDetailResult | null) =>
+  open?.product.id === id ? open : loadDetail(id, signal);
+
+export async function worthAnswer(perfume: Picked, signal: AbortSignal, open?: ProductDetailResult | null): Promise<Answer> {
+  return worthResult(await detailOf(perfume.id, signal, open));
+}
+
+export async function compareAnswer([first, second]: Picked[], signal: AbortSignal, open?: ProductDetailResult | null): Promise<Answer> {
+  return compareResult(await Promise.all([detailOf(first.id, signal, open), detailOf(second.id, signal, open)]));
 }
 
 export function errorText(reason: unknown) {

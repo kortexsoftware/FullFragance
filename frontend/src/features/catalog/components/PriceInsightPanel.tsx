@@ -1,27 +1,8 @@
 import type { ApiPrice, StorePriceHistoryPoint } from "@/shared/api/types";
-import { priceInsight, type PriceInsight } from "../domain/priceInsight";
+import { money } from "../domain/display";
+import { dateLabel, priceInsight, verdictText } from "../domain/priceInsight";
 import styles from "./ProductDetail.module.css";
 import d from "./detailV2.module.css";
-
-const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
-const longDate = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "long", timeZone: "UTC" });
-const dateLabel = (date: string) => longDate.format(new Date(`${date}T12:00:00Z`));
-
-function verdictText({ verdict, current, currentStore, typical, lowest, lowestDate }: PriceInsight) {
-  const difference = money.format(Math.abs(typical - current));
-  switch (verdict) {
-    case "flat":
-      return `El precio más barato no se ha movido de ${money.format(current)} en todo el período. No hay señal de que esperar sirva.`;
-    case "lowest":
-      return `Buen momento: ${currentStore} lo tiene a ${money.format(current)}, el precio más bajo que hemos registrado en el período.`;
-    case "below":
-      return `Está ${difference} bajo su precio habitual, aunque el ${dateLabel(lowestDate)} se pudo comprar a ${money.format(lowest)}.`;
-    case "above":
-      return `Hoy está ${difference} sobre su precio habitual. Si no tienes apuro, puede convenir esperar: el ${dateLabel(lowestDate)} estuvo a ${money.format(lowest)}.`;
-    default:
-      return `Está en su precio habitual. El más bajo del período fue ${money.format(lowest)}, el ${dateLabel(lowestDate)}.`;
-  }
-}
 
 /** Lectura del historial propio: si el precio de hoy es bueno o conviene esperar. */
 export function PriceInsightPanel({ prices, storeHistory }: { prices: ApiPrice[]; storeHistory: StorePriceHistoryPoint[] }) {
