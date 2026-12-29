@@ -1,0 +1,66 @@
+[
+  {
+    "route": "/perfumes/falabella-80060231",
+    "status": 200,
+    "cache": "MISS"
+  },
+  {
+    "route": "/perfumes/falabella-80060231",
+    "status": 200,
+    "cache": "HIT"
+  },
+  {
+    "route": "/api/revalidate",
+    "tags": [
+      "perfume:falabella-80060231"
+    ],
+    "authenticated": false,
+    "status": 401
+  },
+  {
+    "route": "/perfumes/falabella-80060231",
+    "status": 200,
+    "cache": "HIT"
+  },
+  {
+    "route": "/api/revalidate",
+    "tags": [
+      "perfume:falabella-80060231"
+    ],
+    "authenticated": true,
+    "status": 200
+  },
+  {
+    "route": "/perfumes/falabella-80060231",
+    "status": 200,
+    "cache": "MISS"
+  },
+  {
+    "route": "/perfumes/falabella-80060231",
+    "status": 200,
+    "cache": "HIT"
+  },
+  {
+    "route": "/",
+    "status": 200,
+    "cache": "HIT"
+  },
+  {
+    "route": "/api/revalidate",
+    "tags": [
+      "home"
+    ],
+    "authenticated": true,
+    "status": 200
+  },
+  {
+    "route": "/",
+    "status": 200,
+    "cache": "MISS"
+  },
+  {
+    "route": "/",
+    "status": 200,
+    "cache": "HIT"
+  }
+]

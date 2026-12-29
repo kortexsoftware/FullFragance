@@ -1,0 +1,16 @@
+/* ─── Page shell ─────────────────────────────────────── */
+
+.page {
+  min-height: 100vh;
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+.main {
+  padding-top: 28px;
+  min-width: 0; /* necesario dentro del grid de AdSidebarLayout */
+}
+
+@media (max-width: 600px) {
+  .main { padding-top: 20px; }
+}

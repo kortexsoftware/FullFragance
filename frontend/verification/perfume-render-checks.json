@@ -1,0 +1,478 @@
+[
+  {
+    "url": "http://localhost:3101/perfumes/falabella-80060231",
+    "width": 1440,
+    "height": 1000,
+    "dpr": 0.800000011920929,
+    "readyState": "complete",
+    "title": "Yara",
+    "mainCount": 1,
+    "h1Count": 1,
+    "documentWidth": 1421,
+    "main": {
+      "x": 90.625,
+      "y": 226.4453125,
+      "width": 1240,
+      "height": 2198.203125,
+      "top": 226.4453125,
+      "right": 1330.625,
+      "bottom": 2424.6484375,
+      "left": 90.625
+    },
+    "search": {
+      "hydrated": true,
+      "visible": true,
+      "box": {
+        "x": 492.265625,
+        "y": 92.4609375,
+        "width": 612.94921875,
+        "height": 49.4921875,
+        "top": 92.4609375,
+        "right": 1105.21484375,
+        "bottom": 141.953125,
+        "left": 492.265625
+      }
+    },
+    "price": {
+      "text": "$23.310",
+      "visible": true,
+      "box": {
+        "x": 658.515625,
+        "y": 466.3671875,
+        "width": 452.79296875,
+        "height": 45.99609375,
+        "top": 466.3671875,
+        "right": 1111.30859375,
+        "bottom": 512.36328125,
+        "left": 658.515625
+      }
+    },
+    "stores": {
+      "title": "Precios en 11 tiendas",
+      "visible": true,
+      "box": {
+        "x": 635.2734375,
+        "y": 608.828125,
+        "width": 695.33203125,
+        "height": 479.00390625,
+        "top": 608.828125,
+        "right": 1330.60546875,
+        "bottom": 1087.83203125,
+        "left": 635.2734375
+      },
+      "rows": [
+        {
+          "text": "CO\nCosmetic\nMejor precio\n$23.310\nVer tienda",
+          "visible": true,
+          "box": {
+            "x": 636.5234375,
+            "y": 646.328125,
+            "width": 692.83203125,
+            "height": 73.203125,
+            "top": 646.328125,
+            "right": 1329.35546875,
+            "bottom": 719.53125,
+            "left": 636.5234375
+          }
+        },
+        {
+          "text": "AP\nAlisha Perfumes\nEn stock\n$24.990\nVer tienda",
+          "visible": true,
+          "box": {
+            "x": 636.5234375,
+            "y": 719.53125,
+            "width": 692.83203125,
+            "height": 73.203125,
+            "top": 719.53125,
+            "right": 1329.35546875,
+            "bottom": 792.734375,
+            "left": 636.5234375
+          }
+        },
+        {
+          "text": "SP\nSilk Perfumes\nEn stock\n$24.990\nVer tienda",
+          "visible": true,
+          "box": {
+            "x": 636.5234375,
+            "y": 792.734375,
+            "width": 692.83203125,
+            "height": 73.203125,
+            "top": 792.734375,
+            "right": 1329.35546875,
+            "bottom": 865.9375,
+            "left": 636.5234375
+          }
+        },
+        {
+          "text": "EP\nElite Perfumes\nEn stock\n$24.990\nVer tienda",
+          "visible": true,
+          "box": {
+            "x": 636.5234375,
+            "y": 865.9375,
+            "width": 692.83203125,
+            "height": 73.203125,
+            "top": 865.9375,
+            "right": 1329.35546875,
+            "bottom": 939.140625,
+            "left": 636.5234375
+          }
+        },
+        {
+          "text": "LO\nL'Odoro\nEn stock\n$26.900\nVer tienda",
+          "visible": true,
+          "box": {
+            "x": 636.5234375,
+            "y": 939.140625,
+            "width": 692.83203125,
+            "height": 73.203125,
+            "top": 939.140625,
+            "right": 1329.35546875,
+            "bottom": 1012.34375,
+            "left": 636.5234375
+          }
+        },
+        {
+          "text": "DPDreams ParfumsEn stock$27.300Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "HIHitesEn stock$29.990Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "ABABCEn stock$32.990Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "FAFalabellaEn stock$38.990Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "PAParisEn stock$39.900Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "LPLe Paris ParfumsSin stock$59.990Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        }
+      ]
+    },
+    "nichobot": {
+      "visible": true,
+      "left": 23.984375,
+      "box": {
+        "x": 23.984375,
+        "y": 912.03125,
+        "width": 63.984375,
+        "height": 63.984375,
+        "top": 912.03125,
+        "right": 87.96875,
+        "bottom": 976.015625,
+        "left": 23.984375
+      }
+    },
+    "png": {
+      "path": "/home/beeinx/orca/workspaces/FullFragance/optimizar-frontend/frontend/verification/after-perfume-1440.png",
+      "width": 1440,
+      "height": 1000
+    }
+  },
+  {
+    "url": "http://localhost:3101/perfumes/falabella-80060231",
+    "width": 390,
+    "height": 1200,
+    "dpr": 1,
+    "readyState": "complete",
+    "title": "Yara",
+    "mainCount": 1,
+    "h1Count": 1,
+    "documentWidth": 390,
+    "main": {
+      "x": 28,
+      "y": 245,
+      "width": 334,
+      "height": 3194.859375,
+      "top": 245,
+      "right": 362,
+      "bottom": 3439.859375,
+      "left": 28
+    },
+    "search": {
+      "hydrated": true,
+      "visible": true,
+      "box": {
+        "x": 47,
+        "y": 144,
+        "width": 328,
+        "height": 46,
+        "top": 144,
+        "right": 375,
+        "bottom": 190,
+        "left": 47
+      }
+    },
+    "price": {
+      "text": "$23.310",
+      "visible": true,
+      "box": {
+        "x": 45,
+        "y": 692.796875,
+        "width": 300,
+        "height": 36.796875,
+        "top": 692.796875,
+        "right": 345,
+        "bottom": 729.59375,
+        "left": 45
+      }
+    },
+    "stores": {
+      "title": "Precios en 11 tiendas",
+      "visible": true,
+      "box": {
+        "x": 28,
+        "y": 940.59375,
+        "width": 334,
+        "height": 435,
+        "top": 940.59375,
+        "right": 362,
+        "bottom": 1375.59375,
+        "left": 28
+      },
+      "rows": [
+        {
+          "text": "Cosmetic\nMejor precio\n$23.310\nVer tienda",
+          "visible": true,
+          "box": {
+            "x": 29,
+            "y": 1001.59375,
+            "width": 332,
+            "height": 57,
+            "top": 1001.59375,
+            "right": 361,
+            "bottom": 1058.59375,
+            "left": 29
+          }
+        },
+        {
+          "text": "Alisha Perfumes\nEn stock\n$24.990\nVer tienda",
+          "visible": true,
+          "box": {
+            "x": 29,
+            "y": 1058.59375,
+            "width": 332,
+            "height": 57,
+            "top": 1058.59375,
+            "right": 361,
+            "bottom": 1115.59375,
+            "left": 29
+          }
+        },
+        {
+          "text": "Silk Perfumes\nEn stock\n$24.990\nVer tienda",
+          "visible": true,
+          "box": {
+            "x": 29,
+            "y": 1115.59375,
+            "width": 332,
+            "height": 57,
+            "top": 1115.59375,
+            "right": 361,
+            "bottom": 1172.59375,
+            "left": 29
+          }
+        },
+        {
+          "text": "Elite Perfumes\nEn stock\n$24.990\nVer tienda",
+          "visible": true,
+          "box": {
+            "x": 29,
+            "y": 1172.59375,
+            "width": 332,
+            "height": 57,
+            "top": 1172.59375,
+            "right": 361,
+            "bottom": 1229.59375,
+            "left": 29
+          }
+        },
+        {
+          "text": "L'Odoro\nEn stock\n$26.900\nVer tienda",
+          "visible": false,
+          "box": {
+            "x": 29,
+            "y": 1229.59375,
+            "width": 332,
+            "height": 57,
+            "top": 1229.59375,
+            "right": 361,
+            "bottom": 1286.59375,
+            "left": 29
+          }
+        },
+        {
+          "text": "DPDreams ParfumsEn stock$27.300Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "HIHitesEn stock$29.990Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "ABABCEn stock$32.990Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "FAFalabellaEn stock$38.990Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "PAParisEn stock$39.900Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        },
+        {
+          "text": "LPLe Paris ParfumsSin stock$59.990Ver tienda",
+          "visible": false,
+          "box": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          }
+        }
+      ]
+    },
+    "nichobot": {
+      "visible": true,
+      "left": 16,
+      "box": {
+        "x": 16,
+        "y": 1124,
+        "width": 60,
+        "height": 60,
+        "top": 1124,
+        "right": 76,
+        "bottom": 1184,
+        "left": 16
+      }
+    },
+    "png": {
+      "path": "/home/beeinx/orca/workspaces/FullFragance/optimizar-frontend/frontend/verification/after-perfume-390.png",
+      "width": 390,
+      "height": 1200
+    }
+  }
+]

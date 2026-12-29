@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { SITE_INSTAGRAM } from "@/shared/social";
+import { Icon } from "@/shared/components/Icon";
+import styles from "./promo.module.css";
+
+// Horario de verano de Chile continental (UTC-3) en noviembre.
+const STARTS_AT = Date.parse("2026-11-27T00:00:00-03:00");
+// Las tiendas extienden el evento hasta el domingo; el lunes la promo se retira sola.
+const ENDS_AT = Date.parse("2026-11-30T00:00:00-03:00");
+
+
+type Phase = "upcoming" | "live" | "over";
+// A medida que se acerca la fecha, el contador pasa de dorado (calm) a
+// ámbar (soon, últimos 3 días) y a rojo con pulso (urgent, últimas 24 h).
+type Urgency = "calm" | "soon" | "urgent";
+const SOON_THRESHOLD_MS = 3 * 24 * 60 * 60 * 1000;
+const URGENT_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+
+function phaseAt(now: number): Phase {
+  if (now >= ENDS_AT) return "over";
+  if (now >= STARTS_AT) return "live";
+  return "upcoming";
+}
+
+function urgencyAt(now: number): Urgency {
+  const msLeft = STARTS_AT - now;
+  if (msLeft <= URGENT_THRESHOLD_MS) return "urgent";
+  if (msLeft <= SOON_THRESHOLD_MS) return "soon";
+  return "calm";
+}
+
+function remaining(now: number) {
+  const minutes = Math.max(0, Math.floor((STARTS_AT - now) / 60_000));
+  return { days: Math.floor(minutes / 1440), hours: Math.floor((minutes % 1440) / 60), minutes: minutes % 60 };
+}
+
+// La hora sale del navegador: en el servidor no se conoce, así que el primer
+// render no muestra cifras y evita diferencias de hidratación.
+function useNow() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+// Marca "recién llegó" por unos segundos justo cuando pasa de upcoming a
+// live, para disparar la animación de entrada una sola vez.
+function useJustWentLive(phase: Phase) {
+  const [justWentLive, setJustWentLive] = useState(false);
+  const wasLive = useRef(false);
+  useEffect(() => {
+    if (phase === "live" && !wasLive.current) {
+      wasLive.current = true;
+      setJustWentLive(true);
+      const timer = window.setTimeout(() => setJustWentLive(false), 1500);
+      return () => window.clearTimeout(timer);
+    }
+    if (phase !== "live") wasLive.current = false;
+  }, [phase]);
+  return justWentLive;
+}
+
+export type BlackFridayState = {
+  phase: Phase;
+  time: ReturnType<typeof remaining> | null;
+  urgency: Urgency;
+  justWentLive: boolean;
+};
+
+// Estado de la campaña para la diapositiva del banner. Después del evento la
+// fase pasa a "over" y el banner deja de mostrarla.
+export function useBlackFriday(): BlackFridayState {
+  const now = useNow();
+  const phase = now === null ? "upcoming" : phaseAt(now);
+  const justWentLive = useJustWentLive(phase);
+  return {
+    phase,
+    time: now === null ? null : remaining(now),
+    urgency: now === null ? "calm" : urgencyAt(now),
+    justWentLive,
+  };
+}
+
+export const BLACK_FRIDAY_TITLE = "Black Friday 2026";
+
+export function BlackFridayCopy({ state }: { state: BlackFridayState }) {
+  const live = state.phase === "live";
+  return (
+    <>
+      <span className={styles.eyebrow}>{live ? "Es hoy" : "Viernes 27 de noviembre"}</span>
+      <h2>{BLACK_FRIDAY_TITLE}</h2>
+      <p>
+        {live
+          ? "Ya están las ofertas del Black Friday. Compara antes de comprar y revisa qué descuento es real en cada tienda."
+          : "Nos estamos preparando con todo para el cyber: vamos a comparar las ofertas de todas las tiendas para que sepas qué descuento es real y dónde está más barato."}
+      </p>
+      <div className={styles.actions}>
+        <Link className={styles.primary} href="/ofertas/cyber-y-black-friday">
+          {live ? "Ver ofertas Black Friday" : "Ver ofertas de hoy"} <Icon name="arrow" size={18} />
+        </Link>
+        <a className={styles.secondary} href={SITE_INSTAGRAM.href} target="_blank" rel="noopener noreferrer">
+          <Icon name="instagram" size={18} /> Síguenos para las alertas
+        </a>
+      </div>
+    </>
+  );
+}
+
+export function BlackFridayVisual({ state }: { state: BlackFridayState }) {
+  const { phase, time, urgency, justWentLive } = state;
+  return (
+    <div className={styles.visual}>
+      {phase === "live" ? (
+        <div className={`${styles.liveBadge} ${justWentLive ? styles.liveBurst : ""}`} aria-hidden="true">
+          {justWentLive && (
+            <>
+              <span className={styles.liveFlash} />
+              <span className={styles.shards}>
+                {Array.from({ length: 8 }, (_, i) => (
+                  <i key={i} style={{ transform: `rotate(${i * 45}deg)` }}><b /></i>
+                ))}
+              </span>
+            </>
+          )}
+          <span>Black</span>
+          <strong>Friday</strong>
+        </div>
+      ) : (
+        <dl className={styles.countdown} data-urgency={urgency} aria-label="Tiempo que falta para el Black Friday">
+          <Unit value={time?.days} label="días" />
+          <Unit value={time?.hours} label="horas" />
+          <Unit value={time?.minutes} label="min" />
+        </dl>
+      )}
+    </div>
+  );
+}
+
+function Unit({ value, label }: { value: number | undefined; label: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value === undefined ? "–" : String(value).padStart(2, "0")}</dd>
+    </div>
+  );
+}
