@@ -76,6 +76,14 @@ export default async function HomePage() {
       <Header />
       <main>
         <div className="container">
+          <Link className={styles.roulette} href="/ruleta" prefetch={false}>
+            <span className={styles.rouletteIcon}><Icon name="dice" size={28} /></span>
+            <span className={styles.rouletteText}>
+              <strong>¿Te animas a comprar a ciegas?</strong>
+              <span>Dinos tu presupuesto y la ruleta elige un perfume por ti.</span>
+            </span>
+            <span className={styles.rouletteCta}>Girar ruleta <Icon name="arrow" size={18} /></span>
+          </Link>
           <HeroBanner photos={{ deals: slidePhotos(deals.map(deal => deal.deal)), arabic: slidePhotos(arabic), niche: slidePhotos(niche) }} />
           <ul className={styles.features} aria-label="Qué hace FullFragance">
             {features.map(feature => (

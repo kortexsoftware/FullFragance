@@ -1,0 +1,5 @@
+/* Encabezado compacto: la ruleta y su botón deben verse sin bajar. */
+.intro { padding: 26px 0 20px; }
+.intro h1 { font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.intro p { margin-top: 6px; color: var(--on-surface-muted); line-height: 1.5; }
+@media (max-width: 600px) { .intro { padding: 16px 0 14px; } }

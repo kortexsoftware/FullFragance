@@ -109,6 +109,21 @@ export type Comparison = {
   maxPrice: number | null;
 };
 
+/** Perfume de la ruleta: sólo tiendas con stock, de menor a mayor precio. */
+export type RouletteItem = {
+  id: string;
+  name: string;
+  brand: string;
+  unit: string;
+  gender: string;
+  segment: "designer" | "niche" | "arabic";
+  imageUrl?: string | null;
+  imageUrls?: string[];
+  minPrice: number;
+  offers: { storeId: string; storeName: string; price: number; productUrl?: string | null }[];
+  affiliateLinks: Pick<AffiliateLink, "id" | "affiliateUrl" | "manualPrice">[];
+};
+
 export type CatalogSearchResult = {
   items: Comparison[];
   total: number;

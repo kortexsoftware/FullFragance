@@ -21,7 +21,7 @@ function cloudflareClientIp(req, _res, next) {
 function publicRead(req) {
   if (!["GET", "HEAD"].includes(req.method)) return false;
   const path = req.path.replace(/\/$/, "");
-  return /^\/api\/catalog\/(notes|search|suggest|ids|stats|similar\/[^/]+|featured|deals-of-day|deal-of-day|price-drops)$/.test(path) ||
+  return /^\/api\/catalog\/(notes|search|suggest|ids|stats|similar\/[^/]+|featured|deals-of-day|deal-of-day|price-drops|roulette)$/.test(path) ||
     /^\/api\/(products|reviews|season|prices\/[^/]+|images\/ripley(?:\/[^/]+)?)$/.test(path) ||
     (path === "/api/prices" && ((typeof req.query.ids === "string" && req.query.ids.split(",").some(id => id.trim())) ||
       (typeof req.query.q === "string" && Boolean(req.query.q.trim()))));

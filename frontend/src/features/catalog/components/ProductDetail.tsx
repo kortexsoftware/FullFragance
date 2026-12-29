@@ -7,10 +7,11 @@ import type { ApiPrice, Comparison, PriceHistoryPoint, ProductDetailResult, Stor
 import { BrandIcon } from "@/shared/components/BrandIcon";
 import { useImageFallback } from "@/shared/hooks/useImageFallback";
 import { readCatalogReturn } from "@/shared/navigation/catalogReturn";
-import { mercadoLibreLinks, isCollaboratorStore } from "../domain/stores";
+import { countStores, isCollaboratorStore, mercadoLibreLinks } from "../domain/stores";
 import { OutboundLink } from "@/shared/analytics/OutboundLink";
 import styles from "./ProductDetail.module.css";
 import d from "./detailV2.module.css";
+import { affiliateOffers, OfferList } from "./OfferList";
 import { DupePanel } from "./DupePanel";
 import { FavoriteButton } from "./FavoriteButton";
 import { PriceInsightPanel } from "./PriceInsightPanel";
@@ -210,76 +211,6 @@ function PriceHistory({ history, storeHistory = [], prices = [] }: { history: Pr
   );
 }
 
-type DisplayedOffer = { key: string; storeId: string; storeName: string; price: number | null; available?: boolean; isBest: boolean; affiliate: boolean; href: string };
-
-const VISIBLE_OFFERS = 5;
-
-function storeInitials(name: string) {
-  const words = name.replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? name).slice(0, 2)).toUpperCase();
-}
-
-/** Lista de tiendas: Mercado Libre primero; las demás de la más barata a la más cara. */
-function OfferList({ offers, productId, productName, updated, total, verified }: { offers: DisplayedOffer[]; productId: string; productName: string; updated: string | null; total: number; verified: boolean }) {
-  const [expanded, setExpanded] = useState(false);
-  const hidden = Math.max(0, offers.length - VISIBLE_OFFERS);
-  return (
-    <section className={d.offers} aria-labelledby="offers-title">
-      <div className={d.offersHead}>
-        <h2 id="offers-title">{total === 1 ? "Precio en 1 tienda" : `Precios en ${total} tiendas`}</h2>
-        {updated && <span>Actualizado {updated}</span>}
-      </div>
-      {offers.length ? (
-        <div className={d.offerBox}>
-          <ol className={d.offerList} data-expanded={expanded}>
-            {offers.map(price => {
-              const available = price.available !== false;
-              const note = price.price === null ? "Precio en la tienda" : price.isBest ? "Mejor precio" : available ? "En stock" : "Sin stock";
-              return (
-                <li key={price.key} className={`${d.offerRow} ${available ? "" : d.offerSoldOut}`}>
-                  <span className={d.initials} aria-hidden="true">{storeInitials(price.storeName)}</span>
-                  <span className={d.offerStore}>
-                    <strong>{price.storeName}</strong>
-                    {isCollaboratorStore(price.storeId) && <span className={styles.collaboratorBadge}>Colaboradora</span>}
-                    <small className={price.isBest ? d.noteBest : undefined}>{note}</small>
-                  </span>
-                  <strong className={d.offerPrice}>{price.price === null ? "Ver precio" : money.format(price.price)}</strong>
-                  <OutboundLink
-                    store={price.storeId}
-                    productId={productId}
-                    page={price.affiliate ? "detail" : "comparison"}
-                    className={`${d.offerLink} ${isCollaboratorStore(price.storeId) ? d.offerLinkGold : ""}`}
-                    href={price.href}
-                    target="_blank"
-                    rel={price.affiliate ? "sponsored noopener noreferrer" : "noopener noreferrer"}
-                    aria-label={`Ver ${productName} en ${price.storeName}`}
-                  >
-                    <span className={d.offerLinkText}>Ver tienda</span>
-                    <svg className={d.chevron} width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M8 4l6 6-6 6" /></svg>
-                  </OutboundLink>
-                </li>
-              );
-            })}
-          </ol>
-          {hidden > 0 && (
-            <button type="button" className={d.moreStores} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-              {expanded ? "Ver menos tiendas" : <><span className={d.desktopText}>Ver las {hidden} tiendas restantes</span><span className={d.mobileText}>Ver {hidden} tiendas más</span></>}
-            </button>
-          )}
-        </div>
-      ) : (
-        <p className={styles.noOffers}>Todavía no hay precios disponibles.</p>
-      )}
-      {verified && (
-        <p className={d.matchNote}>Verificamos que es el mismo perfume, formato y concentración en cada tienda.</p>
-      )}
-      {offers.some(offer => offer.affiliate) && (
-        <p className={d.matchNote}>Mercado Libre aparece primero y su enlace es de afiliado: podemos recibir una comisión si compras ahí. No cambia el precio que pagas ni participa en el mejor precio.</p>
-      )}
-    </section>
-  );
-}
-
 interface ProductDetailProps {
   productId: string;
   /**
@@ -347,20 +278,15 @@ export function ProductDetail({ productId, backHref: backHrefProp, initialResult
   }
 
   const fullName = `${product.brand} ${product.name}`;
+  // Un solo conteo para toda la ficha: incluye Mercado Libre si hay enlace.
+  const meliLinks = mercadoLibreLinks(result?.affiliateLinks);
+  const storeTotal = countStores(offers, meliLinks);
+  const storesAvailable = countStores(buyable, meliLinks);
+  const storeWord = storeTotal === 1 ? "tienda" : "tiendas";
   // Mercado Libre va primero en la lista, tenga precio o no, y se ve igual que
   // las demás tiendas. Sus precios manuales nunca participan del comparador.
   const displayedOffers = [
-    ...mercadoLibreLinks(result?.affiliateLinks)
-      .map(link => ({
-        key: `affiliate-${link.id}`,
-        storeId: "mercadolibre",
-        storeName: "Mercado Libre",
-        price: link.manualPrice,
-        available: true,
-        isBest: false,
-        affiliate: true,
-        href: link.affiliateUrl,
-      })),
+    ...affiliateOffers(meliLinks),
     ...offers.map(price => ({
       ...price,
       key: `store-${price.storeId}-${price.storeName}`,
@@ -376,7 +302,7 @@ export function ProductDetail({ productId, backHref: backHrefProp, initialResult
     { label: "Marca", value: product.brand !== "Sin marca" ? product.brand : null },
     { label: "Presentación", value: product.unit || null },
     { label: "Público", value: product.gender || null },
-    { label: "Tiendas", value: offers.length ? `${offers.length} ${offers.length === 1 ? "tienda" : "tiendas"}` : null },
+    { label: "Tiendas", value: storeTotal ? `${storeTotal} ${storeWord}` : null },
   ].filter(fact => fact.value);
   const volume = volumeInMl(product.unit, product.isSet);
   const latestHistory = result?.history.at(-1);
@@ -385,7 +311,6 @@ export function ProductDetail({ productId, backHref: backHrefProp, initialResult
   const title = shortName(product.name, product.brand);
   const tags = [concentrationLabel(product.name), sizeLabel(product.unit, product.name), genderLabel(product.gender), product.isSet ? "Set o kit" : ""].filter(Boolean);
   const next = buyable[1];
-  const storeTotal = displayedOffers.length;
 
   return (
     <main className={`container ${styles.main} ${d.page}`}>
@@ -411,7 +336,7 @@ export function ProductDetail({ productId, backHref: backHrefProp, initialResult
           <Link prefetch={false} className={d.back} href={backHref} aria-label="Volver al catálogo">
             <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
           </Link>
-          {offers.length > 1 && <span className={d.storesBadge}>En {offers.length} tiendas</span>}
+          {storeTotal > 1 && <span className={d.storesBadge}>En {storeTotal} tiendas</span>}
           <div className={d.visual}>
             {image ? (
               <Image
@@ -463,7 +388,7 @@ export function ProductDetail({ productId, backHref: backHrefProp, initialResult
                 <strong className={d.bestPrice}>{money.format(best.price)}</strong>
                 {next && next.price > best.price && <span className={d.bestNote}>{money.format(next.price - best.price)} menos que la siguiente tienda</span>}
                 {savings > 0 && next && savings !== next.price - best.price && <span className={d.bestNote}>Ahorras hasta {money.format(savings)} frente a la más cara</span>}
-                <span className={d.bestMeta}>{hasComparison ? `${offers.length} tiendas comparadas · ` : ""}disponible en {buyable.length} de {offers.length}{volume ? ` · ${money.format(best.price / volume)} / ml` : ""}</span>
+                <span className={d.bestMeta}>Disponible en {storesAvailable} de {storeTotal} {storeWord}{volume ? ` · ${money.format(best.price / volume)} / ml` : ""}</span>
               </div>
               <div className={d.bestActions}>
                 <OutboundLink
@@ -484,8 +409,8 @@ export function ProductDetail({ productId, backHref: backHrefProp, initialResult
           ) : (
             <div className={d.bestBox}>
               <div className={d.bestText}>
-                <span className={d.bestLabel}>{offers.length ? "Sin stock por ahora" : "Aún sin precios para comparar"}</span>
-                <span className={d.bestNote}>{offers.length ? (ACCOUNTS_ENABLED ? "Ninguna tienda lo tiene disponible hoy. Guárdalo y te mostramos si vuelve o baja." : "Ninguna tienda lo tiene disponible hoy. Guárdalo en favoritos para encontrarlo fácilmente más adelante.") : "Todavía no encontramos este perfume en las tiendas que seguimos."}</span>
+                <span className={d.bestLabel}>{meliLinks.length ? "Disponible en Mercado Libre" : offers.length ? "Sin stock por ahora" : "Aún sin precios para comparar"}</span>
+                <span className={d.bestNote}>{meliLinks.length ? `${offers.length ? "Las demás tiendas no tienen stock hoy. " : ""}Revisa el precio en la lista de tiendas.` : offers.length ? (ACCOUNTS_ENABLED ? "Ninguna tienda lo tiene disponible hoy. Guárdalo y te mostramos si vuelve o baja." : "Ninguna tienda lo tiene disponible hoy. Guárdalo en favoritos para encontrarlo fácilmente más adelante.") : "Todavía no encontramos este perfume en las tiendas que seguimos."}</span>
               </div>
               <div className={d.bestActions}>
                 <FavoriteButton productId={product.id} aliases={product.aliases} large overlay={false} />

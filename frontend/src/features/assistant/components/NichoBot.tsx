@@ -4,11 +4,14 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from "re
 import { usePathname } from "next/navigation";
 import { useSeason } from "@/features/seasons/SeasonContext";
 import type { NichoBotPanelProps } from "./NichoBotPanel";
+import { setTipVisible } from "../domain/tipVisibility";
 import { NichoBotMascot } from "./NichoBotMascot";
 import styles from "./nichobot.module.css";
 
 const TIP_KEY = "fullfragance_nichobot_tip";
 const TIP_DELAY_MS = 2500;
+const TIP_VISIBLE_MS = 6000;
+const TIP_EXIT_MS = 280; // Igual que .tipLeaving en el CSS.
 const PANEL_ID = "nichobot-panel";
 
 /** Botón flotante. El panel (y toda petición) se carga recién al abrirlo. */
@@ -22,6 +25,8 @@ export function NichoBot() {
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState(false);
+  const [tipLeaving, setTipLeaving] = useState(false);
+  const tipRef = useRef<HTMLDivElement>(null);
   const hidden = pathname.startsWith("/admin");
 
   // Una vez por sesión del navegador.
@@ -34,6 +39,23 @@ export function NichoBot() {
     }, TIP_DELAY_MS);
     return () => clearTimeout(timer);
   }, [hidden]);
+
+  const tipShown = tip && !open && !hidden;
+  useEffect(() => {
+    setTipVisible(tipShown);
+    return () => setTipVisible(false);
+  }, [tipShown]);
+
+  // Se oculta sola, salvo mientras la persona tiene encima el cursor o el foco.
+  useEffect(() => {
+    if (!tipShown) return;
+    let timer = setTimeout(function hide() {
+      if (tipRef.current?.matches(":hover, :focus-within")) { timer = setTimeout(hide, 1000); return; }
+      setTipLeaving(true);
+      timer = setTimeout(() => { setTip(false); setTipLeaving(false); }, TIP_EXIT_MS);
+    }, TIP_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [tipShown]);
 
   async function openPanel() {
     setTip(false);
@@ -78,7 +100,7 @@ export function NichoBot() {
         {status === "error" ? (
           <p className={styles.tip} role="alert"><span className={styles.tipText}>No se pudo abrir. Recarga la página.</span></p>
         ) : tip && !open && (
-          <div className={styles.tip}>
+          <div ref={tipRef} className={`${styles.tip} ${tipLeaving ? styles.tipLeaving : ""}`}>
             <button type="button" className={styles.tipText} onClick={openPanel}>¿Buscas ofertas?</button>
             <button type="button" className={styles.tipClose} aria-label="Ocultar mensaje" onClick={() => { setTip(false); launcherRef.current?.focus(); }}>
               <CloseIcon size={14} />

@@ -17,6 +17,7 @@ stub("../src/models/catalogRepository", { CATALOG_SOURCES: [], getProducts: asyn
 stub("../src/models/catalogSearch", { searchCatalog: async () => ({ products: [], total: 0 }) });
 stub("../src/models/bestDeals", { getBestDeals: async () => [] });
 stub("../src/models/priceDrops", { getPriceDrops: async () => [] });
+stub("../src/models/roulette", { getRoulettePool: async () => ({ total: 0, items: [] }) });
 stub("../src/models/priceService", { getComparisonForProduct: async () => ({ product: { id: "x" }, history: [] }) });
 stub("../src/models/reviewRepository", { listApproved: async () => [] });
 const app = require("../src/app");
@@ -29,6 +30,7 @@ test("public reads expose TTL and ETag; conditional reads return 304; private ro
     for (const [path, age, stale = 300] of [
       ["/api/catalog/featured", 3600], ["/api/catalog/deals-of-day", 3600],
       ["/api/catalog/deal-of-day", 3600], ["/api/catalog/price-drops", 3600],
+      ["/api/catalog/roulette?budget=low", 300],
       ["/api/reviews", 60, 60], ["/api/catalog/search", 60], ["/api/prices/x", 60, 60],
     ]) {
       const response = await fetch(base + path);

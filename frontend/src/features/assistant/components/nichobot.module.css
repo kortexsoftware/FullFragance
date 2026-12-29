@@ -50,6 +50,9 @@
   animation: rise .28s ease-out;
 }
 
+/* Salida: la entrada al revés. */
+.tipLeaving { pointer-events: none; animation: sink .28s ease-in forwards; }
+
 .tipText {
   min-height: 44px;
   padding: 0 4px 0 16px;
@@ -414,6 +417,7 @@ p.tip .tipText { display: flex; align-items: center; padding-right: 16px; }
 
 /* ─── Movimiento ─── */
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes sink { to { opacity: 0; transform: translateY(12px); } }
 @keyframes sheet { from { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes press { 0%, 40%, 100% { transform: translateY(0); } 12% { transform: translateY(4px); } }
@@ -429,6 +433,6 @@ p.tip .tipText { display: flex; align-items: center; padding-right: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
   .mascot[data-spraying] .mist circle { opacity: .9; }
-  .tip, .panel, .backdrop { animation: none; }
+  .tip, .tipLeaving, .panel, .backdrop { animation: none; }
   .launcher, .launcher:hover { transform: none; transition: none; }
 }

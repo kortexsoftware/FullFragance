@@ -1,5 +1,6 @@
-export type IconName = "pin" | "chart" | "compass" | "user" | "logout" | "search" | "filter" | "heart" | "arrow" | "leaf" | "tree" | "flower" | "menu" | "history" | "swap" | "trend" | "instagram" | "mail" | "phone";
+export type IconName = "pin" | "chart" | "compass" | "user" | "logout" | "search" | "filter" | "heart" | "arrow" | "leaf" | "tree" | "flower" | "menu" | "history" | "swap" | "trend" | "instagram" | "mail" | "phone" | "dice";
 const paths: Record<IconName, React.ReactNode> = {
+  dice: <><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" strokeWidth="2.6"/></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></>,
   phone: <path d="M5 3h4l2 5-2 2c1 2 3 4 5 5l2-2 5 2v4c0 1-1 2-2 2C10 20 4 14 3 5c0-1 1-2 2-2Z"/>,
   pin: <><path d="M12 21s6-5.1 6-11a6 6 0 1 0-12 0c0 5.9 6 11 6 11Z"/><circle cx="12" cy="10" r="2"/></>,

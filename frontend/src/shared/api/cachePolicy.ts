@@ -7,7 +7,7 @@ export function isPublicGet(path: string, method = "GET", headers = new Headers(
     const query = new URLSearchParams(path.split("?")[1]);
     return Boolean(query.get("ids")) && [...query.keys()].every(key => key === "ids");
   }
-  return /^\/catalog\/(search|suggest|stats|ids|notes|featured|deals-of-day|deal-of-day|price-drops)$/.test(pathname) ||
+  return /^\/catalog\/(search|suggest|stats|ids|notes|featured|deals-of-day|deal-of-day|price-drops|roulette)$/.test(pathname) ||
     /^\/catalog\/(similar|dupes)\/[^/]+$/.test(pathname) ||
     /^\/prices\/[^/]+$/.test(pathname) ||
     ["/reviews", "/season", "/assistant/search", "/images/ripley"].includes(pathname);
@@ -34,7 +34,7 @@ export function publicCacheTags(path: string) {
   const perfume = pathname.match(/^\/(?:prices|catalog\/(?:dupes|similar))\/([^/]+)$/);
   if (perfume) return ["catalog", `perfume:${decodeURIComponent(perfume[1])}`];
   if (pathname.startsWith("/catalog/") || pathname === "/prices") {
-    return /^\/catalog\/(stats|featured|deals-of-day|deal-of-day|price-drops)$/.test(pathname) ? ["catalog", "home"] : ["catalog"];
+    return /^\/catalog\/(stats|featured|deals-of-day|deal-of-day|price-drops|roulette)$/.test(pathname) ? ["catalog", "home"] : ["catalog"];
   }
   return [];
 }

@@ -145,6 +145,9 @@ export const api = {
   featuredProducts: () => request<{ products: import("./types").ApiProduct[] }>("/catalog/featured", { next: { revalidate: 3600 } }).then(data => data.products),
   dealsOfDay: () => request<{ deals: import("./types").DealOfDay[] }>("/catalog/deals-of-day", { next: { revalidate: 3600 } }).then(data => data.deals),
   priceDrops: () => request<{ drops: import("./types").PriceDrop[] }>("/catalog/price-drops", { next: { revalidate: 3600 } }).then(data => data.drops),
+  // Grupo al azar por combinación de filtros: los giros se resuelven en el navegador.
+  // 300 s, igual que el Cache-Control del backend.
+  roulettePool: (query: string, revalidate = 300) => request<{ total: number; items: import("./types").RouletteItem[] }>(`/catalog/roulette?${query}`, { authenticated: false, next: { revalidate } }).then(data => data.items),
   dealOfDay: () => request<{ deal: import("./types").ApiProduct; minPrice: number; maxPrice: number; savings: number; savingsPct: number }>("/catalog/deal-of-day", { next: { revalidate: 3600 } }),
   syncFalabellaPerfumes: () => request<{ job: SyncJob }>("/scrapers/falabella/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
   syncRipleyPerfumes: () => request<{ job: SyncJob }>("/scrapers/ripley/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
