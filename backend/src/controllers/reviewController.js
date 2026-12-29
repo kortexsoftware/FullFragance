@@ -1,4 +1,6 @@
 const reviewRepository = require("../models/reviewRepository");
+const { createTtlCache } = require("../utils/ttlCache");
+const publicReviewsCache = createTtlCache({ ttlMs: 60000, maxEntries: 1 });
 
 const NAME_MIN = 2;
 const NAME_MAX = 40;
@@ -26,8 +28,9 @@ function validId(value) {
 
 async function listPublic(_req, res, next) {
   try {
-    res.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=300");
-    res.json({ reviews: await reviewRepository.listApproved(30) });
+    const reviews = await publicReviewsCache.getOrLoad("public", () => reviewRepository.listApproved(30));
+    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=60");
+    res.json({ reviews });
   } catch (err) {
     next(err);
   }
@@ -72,6 +75,8 @@ async function approve(req, res, next) {
     const id = validId(req.params.id);
     const review = id && await reviewRepository.approve(id);
     if (!review) return res.status(404).json({ error: "Reseña no encontrada." });
+    publicReviewsCache.clear();
+    void require("../services/frontendRevalidation").revalidateFrontend(["reviews", "home"]);
     res.json({ review });
   } catch (err) {
     next(err);
@@ -82,6 +87,8 @@ async function remove(req, res, next) {
   try {
     const id = validId(req.params.id);
     if (!id || !(await reviewRepository.remove(id))) return res.status(404).json({ error: "Reseña no encontrada." });
+    publicReviewsCache.clear();
+    void require("../services/frontendRevalidation").revalidateFrontend(["reviews", "home"]);
     res.status(204).send();
   } catch (err) {
     next(err);

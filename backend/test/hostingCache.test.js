@@ -37,6 +37,26 @@ test("byte limit evicts images even below the entry limit", async () => {
   assert.equal(await cache.getOrLoad("a", () => "new"), "new");
 });
 
+test("expired concurrent reads share the exact pending promise even under LRU pressure", async () => {
+  let time = 0;
+  let loads = 0;
+  let finish;
+  const cache = createTtlCache({ ttlMs: 10, maxEntries: 1, now: () => time });
+  await cache.getOrLoad("a", () => "old");
+  time = 11;
+  const first = cache.getOrLoad("a", () => {
+    loads++;
+    return new Promise(resolve => { finish = resolve; });
+  });
+  await Promise.resolve();
+  await cache.getOrLoad("b", () => "other");
+  const second = cache.getOrLoad("a", () => { loads++; return "duplicate"; });
+  assert.equal(first, second);
+  assert.equal(loads, 1);
+  finish("fresh");
+  assert.deepEqual(await Promise.all([first, second]), ["fresh", "fresh"]);
+});
+
 test("catalog invalidation clears both price caches", async () => {
   const caches = require("../src/models/priceCaches");
   await caches.bestDealsCache.getOrLoad("deals", () => "old deals");

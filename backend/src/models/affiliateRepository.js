@@ -15,10 +15,14 @@ async function list() {
   return [...entries.values()];
 }
 
-async function save(entry) {
+async function save(entry, { previousProductId } = {}) {
   const saved = { ...entry, id: entry.id || randomUUID() };
   await query("INSERT INTO app_metadata (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
     [PREFIX + saved.id, JSON.stringify(saved)]);
+  require("./priceCaches").invalidatePriceCaches();
+  void require("../services/frontendRevalidation").revalidateFrontend([
+    "home", ...[saved.productId, previousProductId].filter(Boolean).map(id => `perfume:${id}`),
+  ]);
   return saved;
 }
 

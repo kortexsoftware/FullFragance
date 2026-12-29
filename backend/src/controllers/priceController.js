@@ -72,7 +72,7 @@ async function compareOneProduct(req, res, next) {
     const { productId } = req.params;
     const result = await getComparisonForProduct(productId);
     if (!result) return res.status(404).json({ error: "Producto no encontrado." });
-    catalogCacheHeader(res, 120);
+    catalogCacheHeader(res, 60, 60);
     res.json(result);
   } catch (err) {
     next(err);

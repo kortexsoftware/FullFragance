@@ -53,7 +53,8 @@ test("una reseña nueva queda pendiente y no se publica hasta aprobarla", async 
     const publicList = await (await fetch(base)).json();
     assert.deepEqual(publicList.reviews, []);
 
-    reviews[0].approved = true;
+    const controller = require("../src/controllers/reviewController");
+    await controller.approve({ params: { id: reviews[0].id } }, { json() {} }, error => { throw error; });
     const afterApproval = await (await fetch(base)).json();
     assert.equal(afterApproval.reviews.length, 1);
     assert.equal(afterApproval.reviews[0].name, "Camila R.");
@@ -114,4 +115,34 @@ test("el administrador aprueba y elimina reseñas", async () => {
   await controller.remove({ params: { id: "1" } }, removed, fail);
   assert.equal(removed.code, 204);
   assert.equal(reviews.length, 0);
+});
+
+test("moderación renueva la caché pública y limita la caché HTTP a 60 segundos", async t => {
+  const controller = require("../src/controllers/reviewController");
+  const repository = require("../src/models/reviewRepository");
+  const list = t.mock.method(repository, "listApproved", async () => reviews.filter(review => review.approved).map(review => ({ ...review })));
+  reviews = [{ id: "99", name: "Ana", body: "Muy útil para comparar.", approved: false, created_at: new Date() }];
+  const response = () => ({
+    status(code) { this.code = code; return this; },
+    set(key, value) { this[key] = value; return this; },
+    json(data) { this.data = data; return this; },
+    send() {},
+  });
+  const fail = error => { throw error; };
+  const initial = response();
+  await controller.listPublic({}, initial, fail);
+  await controller.listPublic({}, response(), fail);
+  assert.equal(list.mock.callCount(), 1);
+  assert.deepEqual(initial.data.reviews, []);
+  assert.equal(initial["Cache-Control"], "public, max-age=60, stale-while-revalidate=60");
+  await controller.approve({ params: { id: "99" } }, response(), fail);
+  const approved = response();
+  await controller.listPublic({}, approved, fail);
+  assert.equal(approved.data.reviews.length, 1);
+  assert.equal(list.mock.callCount(), 2);
+  await controller.remove({ params: { id: "99" } }, response(), fail);
+  const removed = response();
+  await controller.listPublic({}, removed, fail);
+  assert.deepEqual(removed.data.reviews, []);
+  assert.equal(list.mock.callCount(), 3);
 });

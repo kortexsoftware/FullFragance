@@ -64,7 +64,7 @@ async function syncFalabella(req, res, next) {
         results.push({ url, ok: false, error: error.message });
       }
     }
-    if (results.some((result) => result.ok)) invalidateCatalogCache("falabella-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("falabella-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -82,7 +82,7 @@ async function syncPerfumeCatalog(req, res, next) {
     }
     const results = await scrapePerfumeCatalog(maxProducts);
     for (const result of results.filter((item) => item.ok)) await upsertProduct(result.product);
-    if (results.some((result) => result.ok)) invalidateCatalogCache("falabella-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("falabella-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -109,7 +109,7 @@ async function syncRipley(req, res, next) {
         results.push({ url, ok: false, error: error.message });
       }
     }
-    if (results.some((result) => result.ok)) invalidateCatalogCache("ripley-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("ripley-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -129,7 +129,7 @@ async function syncRipleyPerfumeCatalog(req, res, next) {
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
       await replaceProducts("ripley-cl", products);
-      invalidateCatalogCache("ripley-cl");
+      invalidateCatalogCache("ripley-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
@@ -163,7 +163,7 @@ async function syncAlisha(req, res, next) {
         results.push({ url, ok: false, error: error.message });
       }
     }
-    if (results.some((result) => result.ok)) invalidateCatalogCache("alisha-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("alisha-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -181,7 +181,7 @@ async function syncAlishaPerfumeCatalog(req, res, next) {
     }
     const results = await scrapeAlishaPerfumeCatalog(maxProducts);
     for (const result of results.filter((item) => item.ok)) await upsertProduct(result.product);
-    if (results.some((result) => result.ok)) invalidateCatalogCache("alisha-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("alisha-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -208,7 +208,7 @@ async function syncSilk(req, res, next) {
         results.push({ url, ok: false, error: error.message });
       }
     }
-    if (results.some((result) => result.ok)) invalidateCatalogCache("silk-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("silk-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -226,7 +226,7 @@ async function syncSilkPerfumeCatalog(req, res, next) {
     }
     const results = await scrapeSilkPerfumeCatalog(maxProducts);
     for (const result of results.filter((item) => item.ok)) await upsertProduct(result.product);
-    if (results.some((result) => result.ok)) invalidateCatalogCache("silk-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("silk-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -253,7 +253,7 @@ async function syncElite(req, res, next) {
         results.push({ url, ok: false, error: error.message });
       }
     }
-    if (results.some((result) => result.ok)) invalidateCatalogCache("elite-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("elite-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -271,7 +271,7 @@ async function syncElitePerfumeCatalog(req, res, next) {
     }
     const results = await scrapeElitePerfumeCatalog(maxProducts);
     for (const result of results.filter((item) => item.ok)) await upsertProduct(result.product);
-    if (results.some((result) => result.ok)) invalidateCatalogCache("elite-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("elite-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -298,7 +298,7 @@ async function syncLeparis(req, res, next) {
         results.push({ url, ok: false, error: error.message });
       }
     }
-    if (results.some((result) => result.ok)) invalidateCatalogCache("leparis-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("leparis-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -316,7 +316,7 @@ async function syncLeparisPerfumeCatalog(req, res, next) {
     }
     const results = await scrapeLeparisPerfumeCatalog(maxProducts);
     for (const result of results.filter((item) => item.ok)) await upsertProduct(result.product);
-    if (results.some((result) => result.ok)) invalidateCatalogCache("leparis-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("leparis-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -343,7 +343,7 @@ async function syncDreams(req, res, next) {
         results.push({ url, ok: false, error: error.message });
       }
     }
-    if (results.some((result) => result.ok)) invalidateCatalogCache("dreams-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("dreams-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -361,7 +361,7 @@ async function syncDreamsPerfumeCatalog(req, res, next) {
     }
     const results = await scrapeDreamsPerfumeCatalog(maxProducts);
     for (const result of results.filter((item) => item.ok)) await upsertProduct(result.product);
-    if (results.some((result) => result.ok)) invalidateCatalogCache("dreams-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("dreams-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -388,7 +388,7 @@ async function syncCosmetic(req, res, next) {
         results.push({ url, ok: false, error: error.message });
       }
     }
-    if (results.some((result) => result.ok)) invalidateCatalogCache("cosmetic-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("cosmetic-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -406,7 +406,7 @@ async function syncCosmeticPerfumeCatalog(req, res, next) {
     }
     const results = await scrapeCosmeticPerfumeCatalog(maxProducts);
     for (const result of results.filter((item) => item.ok)) await upsertProduct(result.product);
-    if (results.some((result) => result.ok)) invalidateCatalogCache("cosmetic-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("cosmetic-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -433,7 +433,7 @@ async function syncAvinari(req, res, next) {
         results.push({ url, ok: false, error: error.message });
       }
     }
-    if (results.some((result) => result.ok)) invalidateCatalogCache("avinari-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("avinari-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -451,7 +451,7 @@ async function syncAvinariPerfumeCatalog(req, res, next) {
     }
     const results = await scrapeAvinariPerfumeCatalog(maxProducts);
     for (const result of results.filter((item) => item.ok)) await upsertProduct(result.product);
-    if (results.some((result) => result.ok)) invalidateCatalogCache("avinari-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("avinari-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
   } catch (error) {
     next(error);
@@ -472,7 +472,7 @@ async function syncParis(req, res, next) {
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
       await replaceProducts("paris-cl", products);
-      invalidateCatalogCache("paris-cl");
+      invalidateCatalogCache("paris-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(200).json({ results });
   } catch (error) {
@@ -505,7 +505,7 @@ async function syncAbc(req, res, next) {
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
       await replaceProducts("abc-cl", products);
-      invalidateCatalogCache("abc-cl");
+      invalidateCatalogCache("abc-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(200).json({ results });
   } catch (error) {
@@ -538,7 +538,7 @@ async function syncPreunic(req, res, next) {
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
       await replaceProducts("preunic-cl", products);
-      invalidateCatalogCache("preunic-cl");
+      invalidateCatalogCache("preunic-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(200).json({ results });
   } catch (error) {
@@ -571,7 +571,7 @@ async function syncLodoro(req, res, next) {
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
       await replaceProducts("lodoro-cl", products);
-      invalidateCatalogCache("lodoro-cl");
+      invalidateCatalogCache("lodoro-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(200).json({ results });
   } catch (error) {
@@ -602,7 +602,7 @@ async function syncHites(req, res, next) {
     }
     const results = await scrapeHitesPerfumeCatalog(maxProducts);
     for (const result of results.filter((item) => item.ok)) await upsertProduct(result.product);
-    if (results.some((result) => result.ok)) invalidateCatalogCache("hites-cl");
+    if (results.some((result) => result.ok)) invalidateCatalogCache("hites-cl", results.filter(result => result.ok).map(result => result.product));
     res.status(200).json({ results });
   } catch (error) {
     next(error);

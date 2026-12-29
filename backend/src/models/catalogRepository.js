@@ -36,13 +36,16 @@ let lastBuild = null;
  * tienda sólo vuelve a descargar esa tienda en la próxima reconstrucción; el
  * merge, que depende de todas, se recalcula igual en memoria.
  */
-function invalidateCatalogCache(source) {
+function invalidateCatalogCache(source, changedProducts) {
+  const previousProducts = changedProducts ? (cachedProducts || []).filter(product =>
+    product.source === source || product.offers?.some(offer => offer.source === source)) : [];
   require("./priceCaches").invalidatePriceCaches();
   catalogGeneration += 1;
   cachedProducts = null;
   productsPromise = null;
   if (source) {
     rowsBySource.delete(source);
+    if (changedProducts) void require("../services/frontendRevalidation").revalidateCatalog(source, changedProducts, previousProducts);
     return;
   }
   rowsBySource.clear();

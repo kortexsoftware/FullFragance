@@ -163,3 +163,19 @@ test("a cold start reads the compressed snapshot instead of the rows when the fi
   assert.ok(downloads.includes("paris-cl"));
   assert.ok(!downloads.includes("silk-cl"));
 });
+
+test("scraper invalidation schedules frontend revalidation with previous catalog identities without waiting", async t => {
+  reset();
+  const products = await repository.getProducts();
+  const calls = [];
+  t.mock.method(require("../src/services/frontendRevalidation"), "revalidateCatalog", (...args) => {
+    calls.push(args);
+    return new Promise(() => {});
+  });
+  const changed = [{ source: "silk-cl", sku: "S2" }];
+  repository.invalidateCatalogCache("silk-cl", changed);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], "silk-cl");
+  assert.equal(calls[0][1], changed);
+  assert.deepEqual(calls[0][2], products.filter(product => product.offers?.some(offer => offer.source === "silk-cl")));
+});

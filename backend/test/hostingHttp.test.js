@@ -26,14 +26,14 @@ test("public reads expose TTL and ETag; conditional reads return 304; private ro
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    for (const [path, age] of [
+    for (const [path, age, stale = 300] of [
       ["/api/catalog/featured", 3600], ["/api/catalog/deals-of-day", 3600],
       ["/api/catalog/deal-of-day", 3600], ["/api/catalog/price-drops", 3600],
-      ["/api/reviews", 3600], ["/api/catalog/search", 60], ["/api/prices/x", 120],
+      ["/api/reviews", 60, 60], ["/api/catalog/search", 60], ["/api/prices/x", 60, 60],
     ]) {
       const response = await fetch(base + path);
       assert.equal(response.status, 200, path);
-      assert.equal(response.headers.get("cache-control"), `public, max-age=${age}, stale-while-revalidate=300`, path);
+      assert.equal(response.headers.get("cache-control"), `public, max-age=${age}, stale-while-revalidate=${stale}`, path);
       assert.ok(response.headers.get("etag"), path);
       // Native fetch adds Cache-Control: no-cache for conditional requests.
       const status = await new Promise((resolve, reject) => {

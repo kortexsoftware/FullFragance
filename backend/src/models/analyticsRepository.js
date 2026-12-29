@@ -12,34 +12,42 @@ function monthKey(value = new Date()) {
 // Group concurrent visits without acknowledging an event before persistence.
 let pendingViews = [];
 let flushTimer = null;
-let writesInFlight = 0;
+const writesInFlight = new Set();
 
 async function flushPageViews() {
   clearTimeout(flushTimer);
   flushTimer = null;
   const batch = pendingViews;
   pendingViews = [];
-  if (!batch.length) return;
-  writesInFlight += 1;
-  try {
-    await query("INSERT INTO analytics_events (event_type, page) SELECT 'page_view', unnest($1::text[])",
-      [batch.map(event => event.page)]);
-    for (const event of batch) event.resolve();
-  } catch (error) {
-    for (const event of batch) event.reject(error);
-  } finally { writesInFlight -= 1; }
+  if (batch.length) {
+    const write = Promise.resolve().then(() => query(
+      "INSERT INTO analytics_events (event_type, page) SELECT 'page_view', unnest($1::text[])",
+      [batch.map(event => event.page)]
+    )).then(() => {
+      for (const event of batch) event.resolve();
+    }, error => {
+      for (const event of batch) event.reject(error);
+      throw error;
+    });
+    writesInFlight.add(write);
+    write.then(() => writesInFlight.delete(write), () => writesInFlight.delete(write));
+  }
+  // Shutdown also waits for batches whose timer already fired.
+  await Promise.all([...writesInFlight]);
 }
 
+function scheduleFlush() { void flushPageViews().catch(() => { /* Requests receive the write failure. */ }); }
+
 function recordPageView(page) {
-  if (writesInFlight >= 4) {
+  if (writesInFlight.size >= 4) {
     const error = new Error("Analytics ocupado.");
     error.status = 503;
     return Promise.reject(error);
   }
   return new Promise((resolve, reject) => {
     pendingViews.push({ page, resolve, reject });
-    if (pendingViews.length >= 100) void flushPageViews();
-    else if (!flushTimer) flushTimer = setTimeout(flushPageViews, 25);
+    if (pendingViews.length >= 100) scheduleFlush();
+    else if (!flushTimer) flushTimer = setTimeout(scheduleFlush, 25);
   });
 }
 
@@ -202,4 +210,4 @@ async function setReportedAdRevenue(revenue) {
   clearMetricsCache();
 }
 
-module.exports = { recordPageView, recordOutboundClick, getDashboardMetrics, setReportedAdRevenue, clearMetricsCache };
+module.exports = { recordPageView, flushPageViews, recordOutboundClick, getDashboardMetrics, setReportedAdRevenue, clearMetricsCache };

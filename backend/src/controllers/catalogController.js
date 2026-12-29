@@ -5,8 +5,8 @@ const { getPriceDrops } = require("../models/priceDrops");
 
 // El catálogo se refresca por cron cada varias horas, así que el navegador y el
 // CDN pueden servirlo sin volver a golpear el backend durante la navegación.
-function catalogCacheHeader(res, maxAge = 60) {
-  res.set("Cache-Control", `public, max-age=${maxAge}, stale-while-revalidate=300`);
+function catalogCacheHeader(res, maxAge = 60, staleWhileRevalidate = 300) {
+  res.set("Cache-Control", `public, max-age=${maxAge}, stale-while-revalidate=${staleWhileRevalidate}`);
 }
 
 async function listNotes(_req, res, next) {

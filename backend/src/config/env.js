@@ -24,6 +24,8 @@ function parseOrigins(value) {
 }
 
 module.exports = {
+  frontendRevalidateUrl: process.env.FRONTEND_REVALIDATE_URL || "",
+  revalidateSecret: process.env.REVALIDATE_SECRET || "",
   port: process.env.PORT || 3000,
   isProduction,
   totpEncryptionKey,
