@@ -77,6 +77,8 @@ export const session = {
 };
 export function productImageUrl(imageUrl?: string | null) {
   if (!imageUrl) return imageUrl;
+  const cdn = process.env.NEXT_PUBLIC_IMAGE_CDN_URL?.replace(/\/$/, "");
+  if (cdn) return `${cdn}/img?u=${encodeURIComponent(imageUrl)}`;
   if (/https:\/\/(?:rimage|home)\.ripley\.cl\//i.test(imageUrl)) {
     return `${apiUrl()}/images/ripley?url=${encodeURIComponent(imageUrl)}`;
   }
