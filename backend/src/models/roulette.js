@@ -2,6 +2,7 @@ const { getProducts } = require("./catalogRepository");
 const { getSearchIndex } = require("./catalogSearch");
 const { pricesForProduct } = require("./priceService");
 const { PERFUME_SEGMENTS } = require("./perfumeSegments");
+const { isComparable } = require("./comparable");
 const affiliateRepository = require("./affiliateRepository");
 const { rouletteCache } = require("./priceCaches");
 
@@ -52,7 +53,7 @@ async function buildPool({ budget, segment, gender }, random) {
   const [index, products, links] = await Promise.all([getSearchIndex(), getProducts(), affiliateRepository.activeByProduct()]);
   const candidates = index.flatMap((entry) => {
     const { product, prices } = entry.item;
-    if (entry.isSet || product.priceIsMock || !product.imageUrl) return [];
+    if (!isComparable(product) || entry.isSet || product.priceIsMock || !product.imageUrl) return [];
     if ((segment && entry.segment !== segment) || (gender && entry.gender !== gender)) return [];
     const best = buyableOffers(prices)[0];
     return best && BUDGETS[budget](best.price) ? [entry] : [];

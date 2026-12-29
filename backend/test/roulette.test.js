@@ -15,7 +15,7 @@ const offer = (source, price, available = true) => ({ source, sku: `${source}-1`
 const product = (id, overrides = {}) => ({
   id, name: `${id} EDP 100 ml`, brand: "Lattafa", unit: "100 ml", category: "Perfumes", gender: "Unisex",
   source: "multi-store", basePrice: 20000, available: true, aliases: [id, `old-${id}`],
-  imageUrl: `https://img.test/${id}.jpg`, imageUrls: ["1", "2", "3", "4"], description: "texto largo", offers: [offer("silk-cl", 20000)], ...overrides,
+  imageUrl: `https://img.test/${id}.jpg`, imageUrls: ["1", "2", "3", "4"], description: "texto largo", offers: [offer("silk-cl", 20000)], matchedStores: 2, ...overrides,
 });
 let products = [];
 const catalog = require("../src/models/catalogRepository");
@@ -56,6 +56,7 @@ test("sólo ofrece perfumes con stock, foto y precio real, y sin sets", async ()
     product("agotado", { offers: [offer("silk-cl", 20000, false)] }),
     product("sin-foto", { imageUrl: null }),
     product("demo", { priceIsMock: true }),
+    product("una-tienda", { matchedStores: 1 }),
     product("relleno", { offers: [offer("silk-cl", 9999999)] }),
     product("set", { name: "Set Yara EDP 100 ml + 10 ml" }),
   ]);

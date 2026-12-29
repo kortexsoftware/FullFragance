@@ -1,4 +1,5 @@
 const catalogRepository = require("./catalogRepository");
+const { isComparable } = require("./comparable");
 const { listPriceDropCandidates } = require("../data/catalogDatabase");
 
 // Una baja menor a esto es ruido de redondeo o de cambio de stock, no una oferta.
@@ -71,7 +72,7 @@ async function getPriceDrops() {
   // cuando se decide si las estadísticas cacheadas siguen sirviendo.
   const products = await catalogRepository.getProducts();
   const stats = await cachedPriceStats();
-  return computePriceDrops(products, stats);
+  return computePriceDrops(products.filter(isComparable), stats);
 }
 
 function clearPriceDropsCache() {

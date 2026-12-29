@@ -8,8 +8,9 @@
  * Los perfumes borrados quedan como una lista mínima (sku, marca, nombre y
  * presentación, en gzip) en catalog_singles. Así, si mañana otra tienda empieza
  * a vender uno de ellos, su sincronización lo empareja y lo vuelve a guardar.
- * Las sincronizaciones ya aplican este mismo filtro (CATALOG_MIN_STORES, 2 por
- * defecto): este script limpia lo que se guardó antes de que existiera.
+ * Las sincronizaciones guardan todos los perfumes por defecto
+ * (CATALOG_MIN_STORES=1) y volverían a guardar lo borrado: --apply sólo corre
+ * con CATALOG_MIN_STORES en 2 o más.
  *
  * Usa DATABASE_URL (backend/.env o variable de entorno).
  */
@@ -40,6 +41,9 @@ async function tableSizes(title) {
 }
 
 async function main() {
+  if (apply && catalogMinStores < 2) {
+    throw new Error("CATALOG_MIN_STORES es 1: el sitio guarda también los perfumes de una sola tienda. Defínelo en 2 o más para borrarlos.");
+  }
   const minStores = Math.max(2, catalogMinStores);
   await tableSizes("Antes");
 

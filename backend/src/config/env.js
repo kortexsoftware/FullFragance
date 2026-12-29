@@ -194,10 +194,10 @@ module.exports = {
   // fingerprint to notice writes made by another process (scripts/sync-store.js).
   // Syncs run by this backend invalidate the cache directly. 0 disables it.
   // A scraped perfume is stored only when it is sold by at least this many
-  // stores, so the database keeps just what the site can compare. Perfumes
-  // below it are kept as a compact name list (catalog_singles) so a later
-  // sync of another store can still match them. 1 stores everything.
-  catalogMinStores: Math.max(1, Number(process.env.CATALOG_MIN_STORES || 2)),
+  // stores. 1 (default) stores everything, single-store perfumes included.
+  // With 2 or more, perfumes below it are kept only as a compact name list
+  // (catalog_singles) so a later sync of another store can still match them.
+  catalogMinStores: Math.max(1, Number(process.env.CATALOG_MIN_STORES || 1)),
   catalogRevalidateMs: Math.max(0, Number(process.env.CATALOG_REVALIDATE_MS ?? 15 * 60 * 1000)),
   // Admin "Salud" panel. Every provider is optional: without its token the
   // card says "no configurado". Tokens never leave the backend.

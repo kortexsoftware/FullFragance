@@ -1,4 +1,5 @@
 const { getProducts, getOlfactoryNotes } = require("./catalogRepository");
+const { isComparable } = require("./comparable");
 
 function scoreProduct(product, preferences, favoriteIds, allProducts = []) {
   const scores = preferences?.scores || {};
@@ -21,7 +22,7 @@ function scoreProduct(product, preferences, favoriteIds, allProducts = []) {
 
 async function getRecommendationsForUser(user, limit = 6) {
   const products = await getProducts();
-  const availableProducts = products.filter((product) => product.offers?.some((offer) => offer.price > 0));
+  const availableProducts = products.filter((product) => isComparable(product) && product.offers?.some((offer) => offer.price > 0));
   const notes = await getOlfactoryNotes();
   const favoriteIds = user.favorites || [];
 
