@@ -1,17 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isTipVisible, subscribeTip } from "@/features/assistant/domain/tipVisibility";
 import { Icon } from "@/shared/components/Icon";
 import { DONATION_URL } from "@/shared/social";
 import { canShowSupport, dismissSupport, markSupportSeen, SUPPORT_DELAY_MS } from "../domain/supportNotice";
 import styles from "./SupportNotice.module.css";
 
+const NARROW = "(max-width: 600px)";
+// En el celular ambos avisos quedarían pegados: primero la burbuja de NichoBot.
+const blockedByTip = () => isTipVisible() && window.matchMedia(NARROW).matches;
+function subscribeBlocked(listener: () => void) {
+  const media = window.matchMedia(NARROW);
+  const unsubscribe = subscribeTip(listener);
+  media.addEventListener("change", listener);
+  return () => { unsubscribe(); media.removeEventListener("change", listener); };
+}
+
 /** Aviso flotante de apoyo: abajo a la derecha, lejos de NichoBot (izquierda). */
 export function SupportNotice() {
   const hidden = usePathname().startsWith("/admin");
-  const [visible, setVisible] = useState(false);
+  // Listo = ya pasaron los segundos de espera y no se ha cerrado.
+  const [ready, setReady] = useState(false);
+  const blocked = useSyncExternalStore(subscribeBlocked, blockedByTip, () => false);
   const cardRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
@@ -19,9 +32,7 @@ export function SupportNotice() {
     if (hidden || !canShowSupport()) return;
     const timer = setTimeout(() => {
       // Otra pestaña pudo cerrarlo durante la espera.
-      if (!canShowSupport()) return;
-      markSupportSeen();
-      setVisible(true);
+      if (canShowSupport()) setReady(true);
     }, SUPPORT_DELAY_MS);
     return () => clearTimeout(timer);
   }, [hidden]);
@@ -30,12 +41,13 @@ export function SupportNotice() {
     dismissSupport();
     // Si el foco estaba dentro vuelve a donde venía, para no perder el lugar.
     if (cardRef.current?.contains(document.activeElement)) returnFocusRef.current?.focus();
-    setVisible(false);
+    setReady(false);
   }, []);
 
-  const shown = visible && !hidden;
+  const shown = ready && !hidden && !blocked;
   useEffect(() => {
     if (!shown) return;
+    markSupportSeen();
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       // Con un panel abierto (NichoBot, filtros) Escape cierra primero ese panel.

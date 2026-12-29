@@ -35,3 +35,12 @@ test("sin almacenamiento no insiste ni falla", t => {
   assert.equal(canShowSupport(), false);
   assert.doesNotThrow(() => { markSupportSeen(); dismissSupport(); });
 });
+
+test("avisa cuando la burbuja de NichoBot aparece o desaparece", () => {
+  const { setTipVisible, isTipVisible, subscribeTip } = require("./load-source.cjs")(path.resolve(__dirname, "../src/features/assistant/domain/tipVisibility.ts"));
+  const changes = [];
+  const unsubscribe = subscribeTip(() => changes.push(isTipVisible()));
+  setTipVisible(true); setTipVisible(true); setTipVisible(false);
+  unsubscribe(); setTipVisible(true);
+  assert.deepEqual(changes, [true, false]);
+});

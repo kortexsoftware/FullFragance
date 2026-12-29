@@ -60,18 +60,29 @@ test("la consulta de la ruleta es pública y se renueva con el catálogo y los e
 test("la lista de la ruleta pone Mercado Libre primero, sin etiqueta de afiliado", () => {
   const { OfferList, affiliateOffers } = load(source("features/catalog/components/OfferList.tsx"));
   const html = renderToStaticMarkup(React.createElement(OfferList, {
-    productId: "a", productName: "Yara", total: 2, page: "listing", affiliateNote: "Nos apoyas.",
+    productId: "a", productName: "Yara", total: 2, page: "listing", affiliateNote: false,
     offers: [
       ...affiliateOffers([{ id: "1", affiliateUrl: "https://meli.la/abc", manualPrice: null }]),
       { key: "s", storeId: "silk-online", storeName: "Silk Perfumes", price: 20000, available: true, isBest: true, affiliate: false, href: "https://silk.test" },
     ],
   }));
   assert.ok(html.indexOf("Mercado Libre") < html.indexOf("Silk Perfumes"));
-  assert.doesNotMatch(html, /afiliad/i);
+  assert.doesNotMatch(html, /afiliad|comisión|nos apoya/i);
   assert.equal((html.match(/Mejor precio/g) ?? []).length, 1);
 });
 
 test("el filtro de Mercado Libre llega a la búsqueda del catálogo", () => {
   const { catalogRequest } = load(source("features/catalog/domain/catalogRequest.ts"));
   assert.equal(catalogRequest(new URLSearchParams("meli=1")).get("meli"), "1");
+});
+
+test("el botón para ver más tiendas concuerda en singular y plural", () => {
+  const { OfferList } = load(source("features/catalog/components/OfferList.tsx"));
+  const render = count => renderToStaticMarkup(React.createElement(OfferList, {
+    productId: "a", productName: "Yara", total: count,
+    offers: Array.from({ length: count }, (_, index) => ({ key: `s${index}`, storeId: `s${index}`, storeName: `Tienda ${index}`, price: 1000, available: true, isBest: false, affiliate: false, href: "#" })),
+  }));
+  assert.doesNotMatch(render(5), /restante/);
+  assert.match(render(6), />Ver la tienda restante<\/button>/);
+  assert.match(render(7), /Ver las 2 tiendas restantes/);
 });

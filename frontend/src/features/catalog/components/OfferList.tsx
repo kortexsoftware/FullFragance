@@ -32,8 +32,6 @@ export function affiliateOffers(links: Pick<AffiliateLink, "id" | "affiliateUrl"
   }));
 }
 
-const DETAIL_AFFILIATE_NOTE = "Mercado Libre aparece primero y su enlace es de afiliado: podemos recibir una comisión si compras ahí. No cambia el precio que pagas ni participa en el mejor precio.";
-
 type OfferListProps = {
   offers: DisplayedOffer[];
   productId: string;
@@ -41,13 +39,14 @@ type OfferListProps = {
   updated?: string | null;
   total: number;
   verified?: boolean;
-  affiliateNote?: string;
+  /** Aclaración bajo la lista cuando hay un enlace de Mercado Libre. */
+  affiliateNote?: boolean;
   /** Página que registra el clic; por defecto, la ficha. */
   page?: OutboundClick["page"];
 };
 
 /** Lista de tiendas: Mercado Libre primero; las demás de la más barata a la más cara. */
-export function OfferList({ offers, productId, productName, updated = null, total, verified = false, affiliateNote = DETAIL_AFFILIATE_NOTE, page }: OfferListProps) {
+export function OfferList({ offers, productId, productName, updated = null, total, verified = false, affiliateNote = true, page }: OfferListProps) {
   const [expanded, setExpanded] = useState(false);
   const hidden = Math.max(0, offers.length - VISIBLE_OFFERS);
   return (
@@ -90,7 +89,7 @@ export function OfferList({ offers, productId, productName, updated = null, tota
           </ol>
           {hidden > 0 && (
             <button type="button" className={d.moreStores} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-              {expanded ? "Ver menos tiendas" : <><span className={d.desktopText}>Ver las {hidden} tiendas restantes</span><span className={d.mobileText}>Ver {hidden} tiendas más</span></>}
+              {expanded ? "Ver menos tiendas" : hidden === 1 ? "Ver la tienda restante" : <><span className={d.desktopText}>Ver las {hidden} tiendas restantes</span><span className={d.mobileText}>Ver {hidden} tiendas más</span></>}
             </button>
           )}
         </div>
@@ -100,8 +99,8 @@ export function OfferList({ offers, productId, productName, updated = null, tota
       {verified && (
         <p className={d.matchNote}>Verificamos que es el mismo perfume, formato y concentración en cada tienda.</p>
       )}
-      {offers.some(offer => offer.affiliate) && (
-        <p className={d.matchNote}>{affiliateNote}</p>
+      {affiliateNote && offers.some(offer => offer.affiliate) && (
+        <p className={d.matchNote}>Mercado Libre aparece primero y su enlace es de afiliado: podemos recibir una comisión si compras ahí. No cambia el precio que pagas ni participa en el mejor precio.</p>
       )}
     </section>
   );

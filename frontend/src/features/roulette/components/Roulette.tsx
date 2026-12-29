@@ -17,7 +17,6 @@ import {
 import styles from "./Roulette.module.css";
 
 const SPIN_MS = 3200;
-const AFFILIATE_NOTE = "Si compras en Mercado Libre desde aquí nos apoyas: podemos recibir una comisión y a ti no te cuesta más.";
 
 type Phase = "idle" | "loading" | "spinning" | "done";
 
@@ -218,7 +217,7 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
                     productName={name}
                     total={stores}
                     page="listing"
-                    affiliateNote={AFFILIATE_NOTE}
+                    affiliateNote={false}
                     offers={[
                       ...affiliateOffers(shown.affiliateLinks),
                       ...shown.offers.map((offer, index) => ({

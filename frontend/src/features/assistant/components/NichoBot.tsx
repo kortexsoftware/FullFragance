@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from "re
 import { usePathname } from "next/navigation";
 import { useSeason } from "@/features/seasons/SeasonContext";
 import type { NichoBotPanelProps } from "./NichoBotPanel";
+import { setTipVisible } from "../domain/tipVisibility";
 import { NichoBotMascot } from "./NichoBotMascot";
 import styles from "./nichobot.module.css";
 
@@ -34,6 +35,12 @@ export function NichoBot() {
     }, TIP_DELAY_MS);
     return () => clearTimeout(timer);
   }, [hidden]);
+
+  const tipShown = tip && !open && !hidden;
+  useEffect(() => {
+    setTipVisible(tipShown);
+    return () => setTipVisible(false);
+  }, [tipShown]);
 
   async function openPanel() {
     setTip(false);
