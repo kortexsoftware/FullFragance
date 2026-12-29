@@ -118,7 +118,7 @@ test("rutas admin, edición, precio manual y detalle fuera del ranking", async (
       assert.equal((await call("/affiliates/admin", "POST", { ...valid, affiliateUrl: "https://meli.la/Other", ...bad }, "admin")).status, 400);
     }
     const detail = await call(`/prices/${product.id}`);
-    assert.equal(detail.headers.get("cache-control"), "no-store");
+    assert.equal(detail.headers.get("cache-control"), "public, max-age=120, stale-while-revalidate=300");
     const data = await detail.json();
     assert.equal(data.minPrice, 30000); assert.equal(data.prices.length, 1);
     assert.equal(data.affiliateLinks.length, 1); assert.equal(data.affiliateLinks[0].manualPrice, 1000);

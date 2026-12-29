@@ -37,6 +37,7 @@ let lastBuild = null;
  * merge, que depende de todas, se recalcula igual en memoria.
  */
 function invalidateCatalogCache(source) {
+  require("./priceCaches").invalidatePriceCaches();
   catalogGeneration += 1;
   cachedProducts = null;
   productsPromise = null;

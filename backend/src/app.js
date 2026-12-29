@@ -7,7 +7,6 @@ const swaggerUi = require("swagger-ui-express");
 const openapi = require("./docs/openapi");
 const apiRoutes = require("./routes");
 const { query } = require("./data/pgDatabase");
-const { databaseUrl } = require("./config/env");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const imageController = require("./controllers/imageController");
 const { isProduction, trustProxy } = require("./config/env");
@@ -18,6 +17,9 @@ const { verifyPending } = require("./services/loginSecurity");
 const app = express();
 
 app.disable("x-powered-by");
+app.set("etag", "weak");
+// Public controllers opt in to caching only after a successful read.
+app.use((_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); });
 app.set("trust proxy", trustProxy);
 app.use(securityHeaders);
 app.use(compression());
@@ -80,18 +82,14 @@ if (!isProduction) {
 app.use("/api", apiRoutes);
 app.get("/", (_req, res) => res.json({ name: "FullFragance API", frontend: "http://localhost:3001" }));
 
-// Pensado para un monitor externo (UptimeRobot, etc.): a diferencia de "/", sí
-// toca la base de datos, para que el ping también evite que Neon suspenda el
-// cómputo por inactividad.
-app.get("/api/health", async (_req, res) => {
+// Liveness does not wake the database; readiness is an explicit deeper check.
+app.get("/api/health", (_req, res) => res.json({ ok: true }));
+app.get("/api/health/db", async (_req, res) => {
   try {
     await query("SELECT 1");
-    // Sólo el host (sin usuario ni contraseña), para confirmar a simple vista
-    // a qué proveedor está conectado el backend ahora mismo.
-    const dbHost = databaseUrl ? new URL(databaseUrl).hostname : null;
-    res.json({ ok: true, dbHost });
-  } catch (error) {
-    res.status(503).json({ ok: false, error: error.message });
+    res.json({ ok: true });
+  } catch {
+    res.status(503).json({ ok: false, error: "Base de datos no disponible." });
   }
 });
 

@@ -529,7 +529,10 @@ function memoryQuery(text, params = []) {
     return { rows: memoryStore.users.map(user => ({ created_at: user.created_at || user.createdAt || new Date().toISOString() })) };
   }
   if (sql.includes("INSERT INTO analytics_events")) {
-    memoryStore.analyticsEvents.push({ event_type: params[0], page: params[1], occurred_at: new Date().toISOString() });
+    const events = sql.includes("unnest($1::text[])")
+      ? params[0].map(page => ({ event_type: "page_view", page }))
+      : [{ event_type: params[0], page: params[1] }];
+    for (const event of events) memoryStore.analyticsEvents.push({ ...event, occurred_at: new Date().toISOString() });
     savePersistentFallback();
     return { rows: [] };
   }

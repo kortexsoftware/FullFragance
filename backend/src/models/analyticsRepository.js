@@ -9,8 +9,38 @@ function monthKey(value = new Date()) {
   return dateKey(value).slice(0, 7);
 }
 
-async function recordPageView(page) {
-  await query("INSERT INTO analytics_events (event_type, page) VALUES ($1, $2)", ["page_view", page]);
+// Group concurrent visits without acknowledging an event before persistence.
+let pendingViews = [];
+let flushTimer = null;
+let writesInFlight = 0;
+
+async function flushPageViews() {
+  clearTimeout(flushTimer);
+  flushTimer = null;
+  const batch = pendingViews;
+  pendingViews = [];
+  if (!batch.length) return;
+  writesInFlight += 1;
+  try {
+    await query("INSERT INTO analytics_events (event_type, page) SELECT 'page_view', unnest($1::text[])",
+      [batch.map(event => event.page)]);
+    for (const event of batch) event.resolve();
+  } catch (error) {
+    for (const event of batch) event.reject(error);
+  } finally { writesInFlight -= 1; }
+}
+
+function recordPageView(page) {
+  if (writesInFlight >= 4) {
+    const error = new Error("Analytics ocupado.");
+    error.status = 503;
+    return Promise.reject(error);
+  }
+  return new Promise((resolve, reject) => {
+    pendingViews.push({ page, resolve, reject });
+    if (pendingViews.length >= 100) void flushPageViews();
+    else if (!flushTimer) flushTimer = setTimeout(flushPageViews, 25);
+  });
 }
 
 async function recordOutboundClick({ store, productId, page }) {

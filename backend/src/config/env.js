@@ -273,6 +273,7 @@ module.exports = {
   scraperMockPrices: process.env.SCRAPER_MOCK_PRICES !== "false" && process.env.NODE_ENV !== "production",
 
   // ── Scheduler de scraping (cron) ─────────────────────────────────
+  catalogWarmupEnabled: process.env.CATALOG_WARMUP_ENABLED !== "false",
   scraperCronEnabled: process.env.SCRAPER_CRON_ENABLED === "true",
   // Una vez al día (4:00, hora de Santiago): cada pasada completa lee y escribe
   // todas las tiendas, y más seguido gasta el plan gratis de Neon sin necesidad.

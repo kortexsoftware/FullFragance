@@ -1,5 +1,5 @@
 const app = require("./app");
-const { port } = require("./config/env");
+const { port, catalogWarmupEnabled } = require("./config/env");
 const { initDatabase } = require("./data/pgDatabase");
 const { startScraperScheduler } = require("./services/scraperScheduler");
 const { searchCatalog } = require("./models/catalogSearch");
@@ -13,7 +13,7 @@ async function start() {
 
   // Pre-calienta el catálogo (merge de productos scrapeados) y el índice de
   // búsqueda al arrancar, para que el primer visitante real no pague ese costo.
-  searchCatalog({})
+  if (catalogWarmupEnabled) searchCatalog({})
     .then(({ total }) => console.log(`Catálogo pre-calentado: ${total} productos.`))
     .catch((error) => console.error("No se pudo pre-calentar el catálogo:", error.message));
 }

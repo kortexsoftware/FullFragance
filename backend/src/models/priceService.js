@@ -206,9 +206,10 @@ async function getComparisonForProduct(productId) {
   const range = priceRange(prices);
 
   const currentMinPrice = range.min || product.basePrice || 0;
-  const historyRecords = await historyRecordsForProduct(product);
-  const history = aggregatePriceHistory(historyRecords);
-  const storeHistory = storeHistoryForRecords(historyRecords);
+  const { history, storeHistory } = await require("./priceCaches").historyCache.getOrLoad(product.id, async () => {
+    const records = await historyRecordsForProduct(product);
+    return { history: aggregatePriceHistory(records), storeHistory: storeHistoryForRecords(records) };
+  });
 
   return {
     product,

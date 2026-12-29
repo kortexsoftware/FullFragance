@@ -25,8 +25,8 @@ function corsOptions() {
       return callback(error);
     },
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Authorization", "Content-Type"],
-    exposedHeaders: ["Retry-After", "RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset"],
+    allowedHeaders: ["Authorization", "Content-Type", "If-None-Match"],
+    exposedHeaders: ["ETag", "Cache-Control", "Retry-After", "RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset"],
     maxAge: 600,
     optionsSuccessStatus: 204,
   };

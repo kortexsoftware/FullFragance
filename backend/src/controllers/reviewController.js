@@ -26,7 +26,7 @@ function validId(value) {
 
 async function listPublic(_req, res, next) {
   try {
-    res.set("Cache-Control", "public, max-age=60");
+    res.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=300");
     res.json({ reviews: await reviewRepository.listApproved(30) });
   } catch (err) {
     next(err);

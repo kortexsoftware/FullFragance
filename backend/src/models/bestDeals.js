@@ -40,7 +40,13 @@ function savingsForOffers(offers = []) {
   return { minPrice, maxPrice, savings, savingsPct: Math.round(savings / maxPrice * 100) };
 }
 
-async function getBestDeals() {
+const { bestDealsCache } = require("./priceCaches");
+
+function getBestDeals() {
+  return bestDealsCache.getOrLoad("deals", computeBestDeals);
+}
+
+async function computeBestDeals() {
   const allProducts = await catalogRepository.getProducts();
   const products = allProducts
     .filter((product) => product.available && product.basePrice > 0)
