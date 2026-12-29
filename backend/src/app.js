@@ -21,6 +21,8 @@ app.set("etag", "weak");
 // Public controllers opt in to caching only after a successful read.
 app.use((_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); });
 app.set("trust proxy", trustProxy);
+app.use(require("./middleware/cloudflare").cloudflareClientIp);
+app.use(require("./middleware/cloudflare").cloudflareCache);
 app.use(securityHeaders);
 app.use(compression());
 app.use(cors(corsOptions()));
