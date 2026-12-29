@@ -960,6 +960,7 @@
     white-space: nowrap;
   }
   .storesPill { display: none; }
+  .badgePill { display: block; left: 8px; bottom: 8px; padding: 3px 8px; font-size: .6875rem; }
   .body { gap: 3px; padding: 12px; }
   .eyebrow { font-size: .6875rem; letter-spacing: 1px; }
   .name { font-size: 1rem; }

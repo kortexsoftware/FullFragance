@@ -21,7 +21,7 @@ function cloudflareClientIp(req, _res, next) {
 function publicRead(req) {
   if (!["GET", "HEAD"].includes(req.method)) return false;
   const path = req.path.replace(/\/$/, "");
-  return /^\/api\/catalog\/(notes|search|suggest|ids|stats|similar\/[^/]+|featured|deals-of-day|deal-of-day|price-drops|roulette)$/.test(path) ||
+  return /^\/api\/catalog\/(notes|search|suggest|ids|stats|similar\/[^/]+|featured|deals-of-day|deal-of-day|price-drops|roulette|single-store)$/.test(path) ||
     /^\/api\/(products|reviews|season|prices\/[^/]+|images\/ripley(?:\/[^/]+)?)$/.test(path) ||
     (path === "/api/prices" && ((typeof req.query.ids === "string" && req.query.ids.split(",").some(id => id.trim())) ||
       (typeof req.query.q === "string" && Boolean(req.query.q.trim()))));
@@ -40,7 +40,8 @@ function cloudflareCache(req, res, next) {
   res.writeHead = function (...args) {
     const policy = String(res.getHeader("Cache-Control") || "");
     if (publicRoute && !credentials && res.statusCode < 400 && /(?:^|,\s*)public(?:,|$)/.test(policy) && !res.getHeader("Set-Cookie")) {
-      const age = /(?:^|,\s*)max-age=(\d+)/.exec(policy)?.[1];
+      // s-maxage is the lifetime meant for shared caches; max-age is the browser's.
+      const age = (/(?:^|,\s*)s-maxage=(\d+)/.exec(policy) ?? /(?:^|,\s*)max-age=(\d+)/.exec(policy))?.[1];
       res.setHeader("CDN-Cache-Control", age ? `public, s-maxage=${age}` : "no-store");
     } else {
       res.setHeader("Cache-Control", "private, no-store");

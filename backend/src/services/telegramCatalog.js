@@ -5,6 +5,7 @@ const { searchInventory } = require('../data/telegramInventory');
 const { productSignature, samePerfumeSignatures } = require('../models/productMatcher');
 const { storeUrl } = require('./telegram');
 const { getProducts } = require('../models/catalogRepository');
+const { isComparable } = require('../models/comparable');
 const { query } = require('../data/pgDatabase');
 
 async function search(q, pageSize = 5, attribution = { utmSource: 'telegram', utmMedium: 'bot' }) {
@@ -35,7 +36,7 @@ async function stores() {
   return [...counts].sort(([a], [b]) => a.localeCompare(b, 'es'));
 }
 async function drops() {
-  const products = await getProducts();
+  const products = (await getProducts()).filter(isComparable);
   // Una observación por día: comparar las dos últimas fechas observadas por
   // tienda/SKU, nunca la mediana histórica ni tiendas distintas.
   const result = await query(`SELECT DISTINCT ON (source, sku) source, sku, price,

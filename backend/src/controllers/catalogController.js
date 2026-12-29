@@ -3,6 +3,7 @@ const { getBestDeals } = require("../models/bestDeals");
 const catalogSearch = require("../models/catalogSearch");
 const { getPriceDrops } = require("../models/priceDrops");
 const { getRoulettePool } = require("../models/roulette");
+const { getSingleStorePage } = require("../models/singleStore");
 
 // El catálogo se refresca por cron cada varias horas, así que el navegador y el
 // CDN pueden servirlo sin volver a golpear el backend durante la navegación.
@@ -106,6 +107,18 @@ async function roulette(req, res, next) {
   }
 }
 
+// Perfumes que hoy vende una sola tienda. La CDN lo guarda una hora; el navegador
+// sólo cinco minutos, para no mezclar páginas viejas y nuevas al cargar más.
+async function singleStore(req, res, next) {
+  try {
+    const result = await getSingleStorePage(req.query);
+    res.set("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=300");
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // Búsqueda paginada del catálogo: filtros, orden y opciones de los selectores
 // se resuelven aquí y sólo viaja la página pedida.
 async function searchProducts(req, res, next) {
@@ -161,4 +174,4 @@ async function stats(_req, res, next) {
   }
 }
 
-module.exports = { listNotes, listProducts, featuredProducts, dealOfDay, dealsOfDay, priceDrops, roulette, searchProducts, suggest, productIds, stats, similarProducts, catalogCacheHeader };
+module.exports = { listNotes, listProducts, featuredProducts, dealOfDay, dealsOfDay, priceDrops, roulette, singleStore, searchProducts, suggest, productIds, stats, similarProducts, catalogCacheHeader };

@@ -195,6 +195,7 @@ export function HeaderNav({ active, summaries }: { active?: "catalog" | "test"; 
         <div className={styles.secondaryLinks}>
           {isAdmin && <Link prefetch={false} href="/admin">Panel admin</Link>}
           <Link prefetch={false} className={styles.offersLink} href="/ofertas">Mejores ofertas</Link>
+          <Link prefetch={false} href="/solo-en-una-tienda">Solo en una tienda</Link>
           <Link prefetch={false} href="/guias">Guías</Link>
         </div>
       </nav>

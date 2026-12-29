@@ -143,6 +143,21 @@ export type CatalogSearchResult = {
   correctedQuery?: string | null;
 };
 
+/** Perfume que hoy está en exactamente una tienda. */
+export type SingleStoreItem = Comparison & { onlyStore: string };
+export type SingleStorePage = {
+  items: SingleStoreItem[];
+  /** Como máximo 240. */
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  /** Hay más perfumes de los que muestra la lista. */
+  limited: boolean;
+  /** Tiendas con perfumes en la categoría elegida. */
+  stores: string[];
+};
+
 export type IntentChip = { key: "segment" | "gender" | "minPrice" | "maxPrice" | "presentation" | "sort"; value: string; label: string };
 
 export type SuggestProduct = {

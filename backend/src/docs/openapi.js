@@ -243,6 +243,40 @@ const openapi = {
         },
       },
     },
+    "/catalog/single-store": {
+      get: {
+        tags: ["Precios"],
+        summary: "Perfumes disponibles en exactamente una tienda (24 por pagina, 240 como maximo)",
+        parameters: [
+          { name: "segment", in: "query", schema: { type: "string", enum: ["designer", "niche", "arabic"] } },
+          { name: "store", in: "query", schema: { type: "string" }, description: "Nombre de una tienda, o Mercado Libre." },
+          { name: "sort", in: "query", schema: { type: "string", enum: ["price", "price-desc", "newest"], default: "price" } },
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, maximum: 10, default: 1 } },
+        ],
+        responses: {
+          200: {
+            description: "Pagina de resultados y tiendas disponibles para filtrar",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    items: { type: "array", items: { $ref: "#/components/schemas/ComparisonItem" } },
+                    total: { type: "integer", maximum: 240 },
+                    page: { type: "integer" },
+                    pageSize: { type: "integer" },
+                    totalPages: { type: "integer" },
+                    limited: { type: "boolean" },
+                    stores: { type: "array", items: { type: "string" } },
+                  },
+                },
+              },
+            },
+          },
+          ...errorResponses,
+        },
+      },
+    },
     "/catalog/ids": {
       get: {
         tags: ["Precios"],

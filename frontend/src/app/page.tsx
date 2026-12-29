@@ -10,6 +10,7 @@ import { LandingFeatured } from "@/features/catalog/components/LandingFeatured";
 import { DealOfDay } from "@/features/catalog/components/DealOfDay";
 import { PriceDrops } from "@/features/catalog/components/PriceDrops";
 import { HeroBanner } from "@/features/catalog/components/HeroBanner";
+import { SingleStoreRail } from "@/features/single-store/components/SingleStoreRail";
 import { Reviews } from "@/features/reviews/components/Reviews";
 import { api, productImageCandidates } from "@/shared/api/client";
 import type { ApiProduct } from "@/shared/api/types";
@@ -109,6 +110,8 @@ export default async function HomePage() {
         <DealOfDay deals={deals} />
 
         <PriceDrops />
+
+        <SingleStoreRail />
 
         <section className={`container ${styles.searches}`} aria-labelledby="popular-searches-title">
           <h2 id="popular-searches-title">Empieza por una búsqueda</h2>

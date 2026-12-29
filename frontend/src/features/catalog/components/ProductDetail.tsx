@@ -46,7 +46,7 @@ const isAvailable = (price: ApiPrice) => price.available !== false;
 
 // Un precio por tienda (el más bajo), primero las que tienen stock y luego de
 // más barata a más cara. Así "Mejor precio" nunca cae en una tienda agotada.
-function offersByStore(prices: ApiPrice[]) {
+export function offersByStore(prices: ApiPrice[]) {
   const cheapestByStore = new Map<string, ApiPrice>();
   for (const price of prices) {
     const storeKey = price.storeId || price.storeName;

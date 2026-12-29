@@ -55,7 +55,8 @@ export function WatchButton({ id, aliases, price, compact = false }: { id: strin
   );
 }
 
-export function CatalogCard({ item, onOpen }: { item: Comparison; onOpen?: () => void }) {
+/** badge reemplaza al conteo de tiendas sobre la foto. */
+export function CatalogCard({ item, badge, onOpen }: { item: Comparison; badge?: string; onOpen?: () => void }) {
   const { product } = item;
   const offers = useMemo(() => summarizeOffers(item.prices, product.matchedStores), [item.prices, product.matchedStores]);
   const candidates = useMemo(() => productImageCandidates(product), [product]);
@@ -88,7 +89,7 @@ export function CatalogCard({ item, onOpen }: { item: Comparison; onOpen?: () =>
         {ACCOUNTS_ENABLED && <div className={styles.watchSlot}>
           <WatchButton id={product.id} aliases={product.aliases} price={soldOut ? null : best?.price} />
         </div>}
-        {storeCount > 0 && <span className={styles.storesPill}>{stores}</span>}
+        {badge ? <span className={`${styles.storesPill} ${styles.badgePill}`}>{badge}</span> : storeCount > 0 && <span className={styles.storesPill}>{stores}</span>}
       </div>
 
       <div className={styles.body}>

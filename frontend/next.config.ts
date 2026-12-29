@@ -82,7 +82,13 @@ const nextConfig: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "X-Frame-Options", value: "DENY" },
       ],
-    }];
+    },
+    // La página es estática: el noindex de sus filtros no puede ir en el HTML.
+    ...["segment", "store", "sort", "page"].map(key => ({
+      source: "/solo-en-una-tienda",
+      has: [{ type: "query" as const, key }],
+      headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+    }))];
   },
 };
 

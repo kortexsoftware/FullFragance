@@ -58,6 +58,7 @@ Variables que el dueño puede configurar en Render:
 | `SCRAPER_CRON_ENABLED` | inactivo salvo `true` | Conserva el control ya existente: `true` programa scrapers, `false` los deshabilita. |
 | `SCRAPER_CRON_SCHEDULE` | `0 4 * * *` | Frecuencia de sincronización. |
 | `SCRAPER_CRON_TIMEZONE` | `America/Santiago` | Zona horaria del cron. |
+| `CATALOG_MIN_STORES` | `1` | Tiendas mínimas para guardar un perfume al sincronizar. `1` guarda todos; `2` deja fuera los de una sola tienda. |
 | `SCRAPER_CRON_STAGGER_MS` | `60000` | Separación entre inicios de tiendas. |
 
 Estos valores conservan el comportamiento del código base. No se modificaron

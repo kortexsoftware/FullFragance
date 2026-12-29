@@ -113,6 +113,23 @@ async function listPriceHistory(source, sku, days = priceHistoryRetentionDays) {
   }));
 }
 
+// First day with a stored price for each offer, in one round trip. The primary
+// key (source, sku, observed_on) answers every lateral lookup with a single
+// index entry. Returns a Map keyed by `${source}\u0000${sku}`.
+async function listFirstPriceDates(offers) {
+  const result = await query(
+    `SELECT wanted.source, wanted.sku, first.observed_on::text AS "firstDate"
+     FROM unnest($1::text[], $2::text[]) AS wanted(source, sku)
+     CROSS JOIN LATERAL (
+       SELECT h.observed_on FROM price_history h
+       WHERE h.source = wanted.source AND h.sku = wanted.sku
+       ORDER BY h.observed_on LIMIT 1
+     ) first`,
+    [offers.map((offer) => offer.source), offers.map((offer) => offer.sku)]
+  );
+  return new Map(result.rows.map((row) => [`${row.source}\u0000${row.sku}`, row.firstDate]));
+}
+
 // Precio de referencia por oferta para detectar bajas históricas: mediana y
 // mínimo del último precio de cada día, excluyendo los días más recientes para
 // que la propia rebaja no contamine la referencia.
@@ -439,4 +456,5 @@ async function purgePriceHistory(source, days = priceHistoryRetentionDays) {
   return result.rowCount || 0;
 }
 
-module.exports = { readCatalogSingles, writeCatalogSingles, pruneStoreProducts, upsertProduct, listProducts, listCatalogProducts, listCatalogFingerprints, readCatalogSnapshot, writeCatalogSnapshot, catalogRow, replaceProducts, listPriceHistory, listPriceStats, listPriceDropCandidates, purgePriceHistory };
+module.exports = { readCatalogSingles, writeCatalogSingles, pruneStoreProducts, upsertProduct, listProducts, listCatalogProducts, listCatalogFingerprints, readCatalogSnapshot, writeCatalogSnapshot, catalogRow, replaceProducts, listPriceHistory,
+  listFirstPriceDates, listPriceStats, listPriceDropCandidates, purgePriceHistory };
