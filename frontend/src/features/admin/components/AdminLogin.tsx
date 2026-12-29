@@ -51,7 +51,7 @@ export function AdminLogin() {
     const form = new FormData(event.currentTarget);
     try {
       const result = pending?.pendingToken
-        ? await api.verifyAdminTotp({ pendingToken: pending.pendingToken, code: String(form.get("code")).trim() })
+        ? await api.verifyAdminTotp({ pendingToken: pending.pendingToken, code: String(form.get("code")).trim(), rememberDevice: form.get("rememberDevice") === "on" })
         : await api.adminLogin({ email: String(form.get("email")), password: String(form.get("password")), captchaToken });
       if (result.pendingToken) {
         setPending(result);
@@ -105,6 +105,10 @@ export function AdminLogin() {
           </>}
           <label><span>{pending.enrollmentRequired ? "Código de 6 dígitos" : "Código del autenticador o de recuperación"}</span>
             <input key={pending.pendingToken} name="code" autoComplete="one-time-code" maxLength={17} required autoFocus />
+          </label>
+          <label className={styles.rememberDevice}>
+            <input name="rememberDevice" type="checkbox" />
+            <span>Recordar este dispositivo por 30 días<small>No pediremos el código aquí, solo tu contraseña. Úsalo únicamente en un equipo tuyo.</small></span>
           </label>
           <button type="button" className={styles.loginBack} onClick={() => { setPending(null); setError(""); }}>Volver al inicio de sesión</button>
         </> : <><label>

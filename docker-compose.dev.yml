@@ -1,0 +1,23 @@
+# Base de datos SOLO para desarrollo local. Datos falsos; ver backend/README.md.
+# Escucha únicamente en este computador (127.0.0.1), puerto 5439 para no chocar
+# con otros PostgreSQL.
+name: fullfragance-dev
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: fullfragance_local
+    ports:
+      - "127.0.0.1:5439:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h: durante la primera inicialización sólo responde el socket interno.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d fullfragance_local"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db-data:

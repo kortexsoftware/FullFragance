@@ -21,6 +21,7 @@ type RequestOptions = RequestInit & { authenticated?: boolean };
 export class ApiError extends Error { constructor(message: string, public status: number, public captchaRequired = false, public retryAfter = 0) { super(message); } }
 export type AdminLoginResult = { user?: User; pendingToken?: string; enrollmentRequired?: boolean; manualKey?: string; qrCode?: string; recoveryCodes?: string[] };
 export type FailedLoginAttempt = { timestamp: string; email: string; ip: string; reason: string };
+export type TrustedDevice = { id: string; label: string; createdAt: string; expiresAt: string; lastUsedAt: string; current: boolean };
 function hasSession() {
   if (typeof window === "undefined") return false;
   try { localStorage.removeItem(TOKEN_KEY); } catch { /* Storage may be disabled. */ }
@@ -74,6 +75,12 @@ export const session = {
     try { localStorage.removeItem(TOKEN_KEY); } catch { /* Storage may be disabled. */ }
     await request<void>("/auth/logout", { method: "POST", body: "{}" }).catch(() => undefined);
   },
+  // Cerrar sesión revoca todas las sesiones de la cuenta. Un corte de red, un
+  // 429 o el servidor despertando no significan que la sesión sea inválida.
+  wasRejected: (reason: unknown) => reason instanceof ApiError && [401, 403, 404].includes(reason.status),
+  clearIfRejected: async (reason: unknown) => {
+    if (session.wasRejected(reason)) await session.clear();
+  },
 };
 export function originalProductImageUrl(imageUrl?: string | null) {
   if (!imageUrl) return imageUrl;
@@ -99,8 +106,10 @@ export function productImageCandidates(product: { imageUrl?: string | null; imag
 export const api = {
   adminLogin: (body: { email: string; password: string; captchaToken?: string }) => request<AdminLoginResult>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
   adminGoogleLogin: (body: { credential: string }) => request<AdminLoginResult>("/auth/google", { method: "POST", body: JSON.stringify(body) }),
-  verifyAdminTotp: (body: { pendingToken: string; code: string }) => request<AdminLoginResult>("/auth/totp", { method: "POST", body: JSON.stringify(body) }),
+  verifyAdminTotp: (body: { pendingToken: string; code: string; rememberDevice: boolean }) => request<AdminLoginResult>("/auth/totp", { method: "POST", body: JSON.stringify(body) }),
   failedLoginAttempts: () => request<{ attempts: FailedLoginAttempt[] }>("/auth/failed-attempts", { cache: "no-store" }).then(data => data.attempts),
+  trustedDevices: () => request<{ devices: TrustedDevice[] }>("/auth/trusted-devices", { cache: "no-store" }).then(data => data.devices),
+  revokeTrustedDevices: () => request<{ revoked: number }>("/auth/trusted-devices", { method: "DELETE", body: "{}" }).then(data => data.revoked),
   productDupes: (id: string, init?: RequestOptions) => request<import("./types").DupeResult>(`/catalog/dupes/${encodeURIComponent(id)}`, init),
   adminDupes: () => request<{ relations: import("./types").DupeRelation[] }>("/dupes", { cache: "no-store" }),
   saveDupe: (entry: import("./types").DupeRelation) => request<{ relation: import("./types").DupeRelation }>(entry.id ? `/dupes/${encodeURIComponent(entry.id)}` : "/dupes", { method: entry.id ? "PUT" : "POST", body: JSON.stringify(entry) }),

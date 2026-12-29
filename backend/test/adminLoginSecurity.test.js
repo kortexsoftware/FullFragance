@@ -20,6 +20,8 @@ db.query = async (sql, values) => {
   }
   if (sql.includes("FOR UPDATE")) locks += 1;
   if (sql.startsWith("SELECT value")) return { rows: metadata.has(values[0]) ? [{ value: metadata.get(values[0]) }] : [] };
+  // Enrollment forgets devices trusted by a previous authenticator.
+  if (sql.startsWith("DELETE FROM trusted_devices")) return { rows: [], rowCount: 0 };
   throw new Error(`Unexpected query: ${sql}`);
 };
 db.transaction = async action => action(db.query);

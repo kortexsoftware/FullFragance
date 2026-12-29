@@ -1,7 +1,8 @@
-export type AdminIconName = "overview" | "activity" | "sync" | "catalog" | "external" | "logout" | "search" | "menu" | "close" | "chevronLeft" | "chevronRight" | "stores" | "tag" | "layers" | "users" | "eye" | "money" | "reviews" | "season" | "health" | "server" | "database" | "cloud" | "upload";
+export type AdminIconName = "overview" | "activity" | "sync" | "catalog" | "external" | "logout" | "search" | "menu" | "close" | "chevronLeft" | "chevronRight" | "stores" | "tag" | "layers" | "users" | "eye" | "money" | "reviews" | "season" | "health" | "server" | "database" | "cloud" | "shield" | "upload";
 
 const paths: Record<AdminIconName, React.ReactNode> = {
   overview: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></>,
+  shield: <><path d="M12 3 5 6v5.5c0 4.3 2.8 7.6 7 9.5 4.2-1.9 7-5.2 7-9.5V6l-7-3Z" /><path d="m9 12 2.2 2.2L15.2 10" /></>,
   activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,
   sync: <><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" /><path d="M4 4v4h4" /><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16" /><path d="M20 20v-4h-4" /></>,
   catalog: <><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></>,

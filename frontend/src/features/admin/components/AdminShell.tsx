@@ -12,7 +12,7 @@ import { AdminProvider, useAdmin } from "../AdminContext";
 import { AdminIcon } from "./AdminIcon";
 import styles from "./admin.module.css";
 
-type Access = { status: "checking" } | { status: "granted"; user: User };
+type Access = { status: "checking" } | { status: "unavailable" } | { status: "granted"; user: User };
 
 // /admin no hereda la sesión opcional del sitio: valida el token antes de
 // montar el panel y saca a quien no sea admin.
@@ -26,6 +26,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 function AdminGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [access, setAccess] = useState<Access>({ status: "checking" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,12 +40,25 @@ function AdminGuard({ children }: { children: React.ReactNode }) {
         if (user.role === "admin") setAccess({ status: "granted", user });
         else router.replace("/dashboard");
       })
-      .catch(() => {
-        session.clear();
-        if (!cancelled) router.replace("/admin/login");
+      .catch((reason) => {
+        // Sólo un rechazo del servidor cierra la sesión. Si no respondió, la
+        // sesión sigue vigente y se ofrece reintentar.
+        if (session.wasRejected(reason)) {
+          void session.clearIfRejected(reason);
+          if (!cancelled) router.replace("/admin/login");
+        } else if (!cancelled) setAccess({ status: "unavailable" });
       });
     return () => { cancelled = true; };
-  }, [router]);
+  }, [router, attempt]);
+
+  if (access.status === "unavailable") {
+    return (
+      <div className={styles.gate} role="alert">
+        <p>El servidor no respondió. Tu sesión sigue abierta.</p>
+        <button type="button" className={styles.primaryButton} onClick={() => { setAccess({ status: "checking" }); setAttempt(value => value + 1); }}>Reintentar</button>
+      </div>
+    );
+  }
 
   if (access.status === "checking") {
     return <div className={styles.gate} role="status">Verificando acceso…</div>;
@@ -70,6 +84,7 @@ const NAV = [
   { href: "/admin/mercado-libre", label: "Mercado Libre", icon: "external" },
   { href: "/admin/dupes", label: "Dupes", icon: "catalog" },
   { href: "/admin/temporadas", label: "Temporadas", icon: "season" },
+  { href: "/admin/seguridad", label: "Seguridad", icon: "shield" },
 ] as const;
 
 function AdminFrame({ user, children }: { user: User; children: React.ReactNode }) {

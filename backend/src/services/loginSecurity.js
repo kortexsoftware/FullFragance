@@ -5,6 +5,7 @@ const QRCode = require("qrcode");
 const env = require("../config/env");
 const { signToken } = require("../utils/jwt");
 const users = require("../models/userRepository");
+const trustedDevices = require("../models/trustedDeviceRepository");
 
 let warned = false;
 function turnstileEnabled() {
@@ -91,6 +92,16 @@ async function beginSecondFactor(user, state) {
   return { status: 200, body };
 }
 
+// The first factor is already verified here. Trust only replaces the code of an
+// enrolled factor; it never skips the enrollment.
+async function secondFactor(user, state, deviceToken) {
+  const trustedDeviceToken = state.mfa ? await trustedDevices.use(user.id, deviceToken) : null;
+  if (trustedDeviceToken) {
+    return { status: 200, body: { token: signToken({ sub: user.id, sv: user.sessionVersion, mfa: true }), user: users.toPublic(user), trustedDeviceToken } };
+  }
+  return beginSecondFactor(user, state);
+}
+
 function verifyPending(token) {
   const payload = jwt.verify(token, env.jwtSecret, { algorithms: ["HS256"], audience: "admin-totp" });
   if (payload.purpose !== "admin-totp" || !payload.jti || !payload.email || !payload.sub) throw new Error("Token pendiente inválido.");
@@ -129,4 +140,4 @@ function completeSecondFactor(user, state, pending, code) {
 }
 
 module.exports = { turnstileEnabled, verifyCaptcha, retryAfter, fail, reset, resetIfIdle, waiting,
-  beginSecondFactor, verifyPending, completeSecondFactor, encrypt, decrypt };
+  beginSecondFactor, secondFactor, verifyPending, completeSecondFactor, encrypt, decrypt };

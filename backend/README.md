@@ -1,3 +1,54 @@
+# Base de datos local de prueba
+
+Sirve para probar el sitio y el panel sin tocar la base real. Todo es inventado:
+312 perfumes en 14 tiendas, 30 días de precios, reseñas y una cuenta
+administradora. Necesitas Docker abierto y Node 20 o superior.
+
+## Primera vez
+
+Desde la carpeta `backend`:
+
+```bash
+npm install
+cp .env.local.example .env.local   # completa el correo y la contraseña del admin local
+npm run db:local:up                # enciende la base (127.0.0.1:5439)
+npm run db:local:seed              # crea las tablas, los datos y el admin
+```
+
+`.env.local` está ignorado por Git: no lo subas. La contraseña necesita 10 o más
+caracteres, con letras y números.
+
+El admin local también usa autenticador, igual que en producción. Si dejas
+`LOCAL_ADMIN_TOTP_SECRET` vacío, el primer seed genera una clave, la muestra **una
+sola vez** y la guarda en `.env.local`: agrégala a mano en tu app autenticadora
+(«ingresar clave de configuración»). Los siguientes seed y reset usan la misma.
+
+## Abrir el sitio con la base local
+
+En dos terminales:
+
+```bash
+cd backend && npm run dev:local
+cd frontend && NEXT_PUBLIC_API_URL=http://localhost:3000/api npm run dev
+```
+
+Entra a <http://localhost:3001/admin/login> con los datos de `.env.local`.
+`dev:local` usa siempre la base local, aunque `backend/.env` tenga otra, y apaga
+Telegram, los avisos al frontend y la sincronización automática. Las
+sincronizaciones que inicies a mano en el panel sí consultan las tiendas reales.
+
+## Otros comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run db:local:seed` | Vuelve a dejar los datos de prueba y la contraseña de `.env.local`. Conserva tu autenticador. |
+| `npm run db:local:reset` | **Borra toda la base local** y la crea de nuevo con datos. Conserva tu autenticador. |
+| `docker compose -f ../docker-compose.dev.yml stop` | Apaga la base sin borrar nada. |
+
+El seed se niega a correr si la base no está en `localhost` o `127.0.0.1`, si
+`NODE_ENV` es `production` o si la base ya tiene datos que no creó él.
+Si el login responde «Demasiados intentos», reinicia `dev:local`.
+
 # Backend: consumo por visita
 
 ## Caché de respuestas y cálculos

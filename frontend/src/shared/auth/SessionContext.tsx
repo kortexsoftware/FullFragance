@@ -44,8 +44,8 @@ export function SessionProvider({ initialUser, children }: { initialUser: User |
       const updated = await api.me();
       setUser(updated);
       return updated;
-    } catch {
-      session.clear();
+    } catch (reason) {
+      void session.clearIfRejected(reason);
       setUser(null);
       return null;
     }

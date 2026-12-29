@@ -10,6 +10,10 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "dev:local": "node --watch scripts/dev-local.js",
+    "db:local:up": "docker compose -f ../docker-compose.dev.yml up -d --wait",
+    "db:local:reset": "docker compose -f ../docker-compose.dev.yml down -v && npm run db:local:up && npm run db:local:seed",
+    "db:local:seed": "node scripts/seed-local.js",
     "seed": "node src/data/seed.js",
     "seed:supabase": "node scripts/seed-supabase.js",
     "migrate:postgres": "node scripts/migrate-postgres.js",
