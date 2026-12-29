@@ -1,0 +1,25 @@
+/* ─── Page content ───────────────────────────────────── */
+
+.main {
+  min-height: 50vh;
+  padding-top: 40px;
+  padding-bottom: 72px;
+}
+
+/* ─── Grid ───────────────────────────────────────────── */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+/* ─── Responsive ─────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}

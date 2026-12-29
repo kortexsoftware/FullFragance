@@ -1,0 +1,122 @@
+/* ─── Page content ───────────────────────────────────── */
+
+.main {
+  padding-top: 44px;
+  padding-bottom: 72px;
+}
+
+/* ─── Profile slot (inside PageHeader) ──────────────── */
+
+.profileSlot {
+  margin-top: 28px;
+  max-width: 400px;
+}
+
+/* ─── Section title ──────────────────────────────────── */
+
+.sectionTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+.sectionTitle h2 {
+  margin-top: 7px;
+  font: 600 1.8rem var(--font-display);
+}
+
+.sectionTitle > span {
+  border-radius: 999px;
+  background: var(--surface-container);
+  padding: 7px 11px;
+  color: var(--on-surface-muted);
+  font-size: .68rem;
+}
+
+/* ─── Grid ───────────────────────────────────────────── */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+/* ─── CTA banner ─────────────────────────────────────── */
+
+.cta {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 40px;
+  overflow: hidden;
+  margin-top: 44px;
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 42px;
+}
+
+.cta::after {
+  content: "";
+  position: absolute;
+  right: 10%;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: var(--gold);
+  filter: blur(90px);
+  opacity: .22;
+}
+
+.cta div {
+  max-width: 720px;
+  z-index: 1;
+}
+
+.cta h2 {
+  margin-bottom: 9px;
+  font: 600 1.55rem var(--font-display);
+}
+
+.cta p {
+  opacity: .72;
+  line-height: 1.5;
+}
+
+.cta a {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-bright);
+  color: var(--on-surface);
+  padding: 15px 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: opacity var(--transition);
+}
+
+.cta a:hover {
+  opacity: .88;
+}
+
+/* ─── Responsive ─────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .profileSlot { max-width: 100%; }
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .cta { flex-direction: column; align-items: flex-start; }
+}
+
+@media (max-width: 600px) {
+  .main { padding-top: 32px; }
+  .grid { grid-template-columns: 1fr; }
+  .sectionTitle > span { display: none; }
+  .cta { padding: 28px; }
+  .cta a { width: 100%; justify-content: center; }
+}

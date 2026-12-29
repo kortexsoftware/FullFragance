@@ -1,0 +1,378 @@
+/*
+ * Reseñas: panel espresso con el formulario y, al lado, cada reseña como una
+ * mouillette (tira de papel secante para probar perfumes) con la punta
+ * "mojada" en dorado. El panel es oscuro en todos los temas, así que usa
+ * colores propios en vez de los tokens de superficie que cambian con el tema.
+ */
+.reviews {
+  --panel-ink: #f5f2eb;
+  --panel-muted: rgb(245 242 235 / 68%);
+  --panel-line: rgb(245 242 235 / 18%);
+  --paper: #f4ede2;
+  --paper-ink: #1f1b16;
+  --paper-muted: #6b6155;
+  --tip: 44px;
+
+  display: grid;
+  grid-template-columns: minmax(260px, .85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 32px clamp(28px, 5vw, 72px);
+  margin-block: var(--space-section);
+  border: 1px solid rgb(var(--gold-rgb) / 35%);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(var(--gold-rgb) / 16%), transparent 60%),
+    var(--surface-inverse);
+  padding: clamp(24px, 4.5vw, 56px);
+  color: var(--panel-ink);
+}
+
+/* ─── Texto y formulario ─── */
+.intro h2 {
+  color: var(--panel-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+.intro > p {
+  max-width: 42ch;
+  margin-top: 10px;
+  color: var(--panel-muted);
+  line-height: 1.6;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.form label {
+  display: grid;
+  gap: 4px;
+  color: var(--gold);
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+/* Campos de línea, como firmar una tarjeta: sin caja, sólo el trazo inferior. */
+.form input,
+.form textarea {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--panel-line);
+  border-radius: 0;
+  background: transparent;
+  padding: 8px 0;
+  color: var(--panel-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  transition: border-color var(--transition);
+}
+
+.form input::placeholder,
+.form textarea::placeholder { color: rgb(245 242 235 / 38%); }
+
+.form textarea { resize: vertical; min-height: 96px; line-height: 1.55; }
+
+.form input:hover,
+.form textarea:hover { border-bottom-color: rgb(245 242 235 / 36%); }
+
+.form input:focus-visible,
+.form textarea:focus-visible {
+  border-bottom-color: var(--gold);
+  outline: none;
+  box-shadow: 0 1px 0 var(--gold);
+}
+
+.form small {
+  justify-self: end;
+  color: var(--panel-muted);
+  font-size: .75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.form button {
+  justify-self: start;
+  min-height: 46px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  padding: 0 26px;
+  color: var(--on-gold);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.form button:hover:not(:disabled) { background: #f7f1e8; }
+.form button:focus-visible { outline: 2px solid #f7f1e8; outline-offset: 3px; }
+.form button:disabled { cursor: progress; opacity: .6; }
+
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.success { color: #9fd8ac; font-size: .88rem; }
+.error { color: #ffb4ab; font-size: .88rem; }
+
+/* ─── Mouillette ─── */
+.strip {
+  /* Punta afilada abajo; el último tramo queda teñido de dorado como recién mojado. */
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--tip)), 50% 100%, 0 calc(100% - var(--tip)));
+  background:
+    linear-gradient(to top, rgb(var(--gold-rgb) / 42%), rgb(var(--gold-rgb) / 0%) calc(var(--tip) * 2.6)),
+    var(--paper);
+  color: var(--paper-ink);
+}
+
+/* ─── Carrusel: una mouillette a la vez ─── */
+.carousel {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+}
+
+/* Todas las tiras en la misma celda; sólo la activa se ve. */
+.track {
+  display: grid;
+  width: min(100%, 340px);
+  list-style: none;
+}
+
+.slide {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 300px;
+  padding: 26px 24px calc(var(--tip) + 34px);
+  opacity: 0;
+  visibility: hidden;
+  /* Entra desde la derecha con un leve giro, como una tira que se balancea. */
+  transform: translateX(28px) rotate(2deg);
+  transform-origin: 50% 0;
+  transition:
+    opacity .6s ease,
+    transform .7s cubic-bezier(.22, .8, .3, 1),
+    visibility 0s linear .7s;
+}
+
+.slide.active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity .6s ease,
+    transform .7s cubic-bezier(.22, .8, .3, 1),
+    visibility 0s;
+}
+
+.slide blockquote {
+  position: relative;
+  padding-top: 22px;
+  font-size: 1rem;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.slide blockquote::before {
+  position: absolute;
+  top: -6px;
+  left: -2px;
+  color: var(--gold);
+  content: "“";
+  font-family: var(--font-display);
+  font-size: 3.6rem;
+  line-height: 1;
+}
+
+.clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
+
+.more {
+  align-self: flex-start;
+  margin-top: -6px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--paper-ink);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.more:hover { color: var(--gold-dark); }
+.more:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
+
+.slide footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  border-top: 1px solid rgb(31 27 22 / 12%);
+  padding-top: 14px;
+}
+
+.slide footer > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+
+.slide strong {
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+}
+
+.slide time {
+  color: var(--paper-muted);
+  font-size: .78rem;
+}
+
+/* Flechas, puntos y pausa bajo la tira */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.arrow,
+.pause {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(var(--gold-rgb) / 55%);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gold);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.arrow:first-child svg { transform: rotate(180deg); }
+
+.pause {
+  width: 32px;
+  height: 32px;
+  border-color: var(--panel-line);
+  color: var(--panel-muted);
+}
+
+.arrow:hover,
+.pause:hover { background: rgb(var(--gold-rgb) / 16%); color: var(--panel-ink); }
+
+.arrow:focus-visible,
+.pause:focus-visible,
+.dot:focus-visible,
+.dotActive:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot,
+.dotActive {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--panel-line);
+  padding: 0;
+  cursor: pointer;
+  transition: width .35s ease, background .35s ease;
+}
+
+.dot:hover { background: var(--panel-muted); }
+.dotActive { width: 24px; background: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slide.active { transform: none; transition: opacity .2s ease, visibility 0s; }
+}
+
+.monogram {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  color: var(--gold-dark);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* ─── Sin reseñas: tres tiras en blanco en abanico ─── */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  color: var(--panel-muted);
+  text-align: center;
+}
+
+.empty > p { max-width: 34ch; line-height: 1.6; }
+
+.fan {
+  position: relative;
+  width: 260px;
+  height: 230px;
+}
+
+.fan .strip {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 38px);
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 220px;
+  padding-bottom: calc(var(--tip) * 2);
+  transform-origin: 50% 100%;
+  font-family: var(--font-display);
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  writing-mode: vertical-rl;
+}
+
+/* Las tiras de los lados quedan en segundo plano: papel más tostado, sin opacidad
+   para que no se vean grises sobre el panel. */
+.fan .strip:nth-child(1),
+.fan .strip:nth-child(3) { --paper: #b9ab95; }
+
+.fan .strip:nth-child(1) { transform: rotate(-13deg); }
+.fan .strip:nth-child(3) { transform: rotate(13deg); }
+.fan .strip:nth-child(2) { z-index: 1; }
+
+@media (max-width: 860px) {
+  .reviews { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .slide { min-height: 0; padding-inline: 20px; }
+  .fan { transform: scale(.82); margin-block: -20px; }
+}
