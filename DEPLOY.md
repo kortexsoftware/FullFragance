@@ -137,10 +137,14 @@ desde IPs de Render. El backend usa [Scrapling](https://github.com/D4Vinci/Scrap
 **Si Render sigue recibiendo 403 con Scrapling**, Cloudflare está bloqueando la IP de
 Render (datacenter), no la huella del cliente. El error incluye `cf-mitigated` y el
 título de la página: `cf-mitigated=challenge` es un desafío (lo podría resolver el modo
-`stealthy`); sin ese valor es un bloqueo duro por IP. Dos salidas:
+`stealthy`); sin ese valor es un bloqueo duro por IP. Salidas:
 
-1. **Proxy residencial**: define `RIPLEY_PROXY=http://usuario:clave@host:puerto` en Render.
-2. **Sincronizar desde un PC con conexión de casa** (gratis), escribiendo directo en Supabase:
+1. **Leer Ripley en un PC y subir el archivo en el panel** (recomendada, gratis y sin claves
+   en el PC): define `SCRAPER_DISABLED_STORES=ripley` en Render y sigue
+   «Actualizar Ripley desde tu PC» en `backend/README.md`. Render debe tener desplegada
+   esta versión antes de subir el primer archivo.
+2. **Proxy residencial**: define `RIPLEY_PROXY=http://usuario:clave@host:puerto` en Render.
+3. **Sincronizar desde un PC con conexión de casa**, escribiendo directo en la base (requiere su clave):
    ```bash
    cd backend
    python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # solo la primera vez

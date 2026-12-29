@@ -282,4 +282,11 @@ module.exports = {
   scraperCronSchedule: process.env.SCRAPER_CRON_SCHEDULE || "0 4 * * *",
   scraperCronStaggerMs: Number(process.env.SCRAPER_CRON_STAGGER_MS || 60000),
   scraperCronTimezone: process.env.SCRAPER_CRON_TIMEZONE || "America/Santiago",
+  // Tiendas que este servidor no debe consultar (cron, panel ni sync:store),
+  // separadas por coma: "ripley" y "ripley-cl" valen lo mismo. Vacío = todas activas.
+  scraperDisabledStores: (process.env.SCRAPER_DISABLED_STORES || "")
+    .split(",")
+    .map((store) => store.trim().toLowerCase())
+    .filter(Boolean)
+    .map((store) => (store.endsWith("-cl") ? store : `${store}-cl`)),
 };

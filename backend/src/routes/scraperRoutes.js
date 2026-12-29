@@ -4,7 +4,19 @@ const { observationReport } = require('../data/ownOffersDatabase');
 const { historyCoverage } = require('../data/ownHistoryBackfill');
 const scraperController = require("../controllers/scraperController");
 
+const ripleyImport = require("../controllers/ripleyImportController");
+const { isStoreDisabled, disabledStoreMessage } = require("../services/catalogSyncJob");
+
 const router = Router();
+// SCRAPER_DISABLED_STORES también vale para las sincronizaciones manuales.
+router.post(["/:store/sync", "/:store/sync-perfumes"], (req, res, next) => {
+  const source = `${req.params.store.toLowerCase()}-cl`;
+  if (!isStoreDisabled(source)) return next();
+  requireAdmin(req, res, () => res.status(409).json({ error: disabledStoreMessage(source) }));
+});
+// Primero la sesión y sólo después se lee el cuerpo grande.
+router.post("/ripley/import/preview", requireAdmin, ripleyImport.parseFile, ripleyImport.preview);
+router.post("/ripley/import/confirm", requireAdmin, ripleyImport.parseFile, ripleyImport.confirm);
 router.get("/falabella/products", requireAdmin, scraperController.listFalabella);
 router.post("/falabella/sync", requireAdmin, scraperController.syncFalabella);
 router.post("/falabella/sync-perfumes", requireAdmin, scraperController.syncPerfumeCatalog);

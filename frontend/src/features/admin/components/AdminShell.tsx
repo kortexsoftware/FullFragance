@@ -64,6 +64,7 @@ const NAV = [
   { href: "/admin/monitoreo", label: "Monitoreo", icon: "activity" },
   { href: "/admin/salud", label: "Salud", icon: "health" },
   { href: "/admin/sincronizacion", label: "Sincronización", icon: "sync" },
+  { href: "/admin/subir-ripley", label: "Subir Ripley", icon: "upload" },
   { href: "/admin/catalogo", label: "Catálogo", icon: "catalog" },
   { href: "/admin/resenas", label: "Reseñas", icon: "reviews" },
   { href: "/admin/mercado-libre", label: "Mercado Libre", icon: "external" },

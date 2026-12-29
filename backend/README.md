@@ -58,12 +58,56 @@ Variables que el dueño puede configurar en Render:
 | `SCRAPER_CRON_ENABLED` | inactivo salvo `true` | Conserva el control ya existente: `true` programa scrapers, `false` los deshabilita. |
 | `SCRAPER_CRON_SCHEDULE` | `0 4 * * *` | Frecuencia de sincronización. |
 | `SCRAPER_CRON_TIMEZONE` | `America/Santiago` | Zona horaria del cron. |
+| `SCRAPER_DISABLED_STORES` | vacío (todas activas) | Tiendas que este servidor no consulta, separadas por coma (`ripley` o `ripley-cl`). Vale para el cron, el panel y `sync:store`. No borra lo guardado ni impide subir el archivo de Ripley. |
 | `CATALOG_MIN_STORES` | `1` | Tiendas mínimas para guardar un perfume al sincronizar. `1` guarda todos; `2` deja fuera los de una sola tienda. |
 | `SCRAPER_CRON_STAGGER_MS` | `60000` | Separación entre inicios de tiendas. |
 
 Estos valores conservan el comportamiento del código base. No se modificaron
 variables del despliegue. Deshabilitar cron no impide las sincronizaciones
 manuales del administrador; el precalentamiento es independiente del cron.
+
+## Actualizar Ripley desde tu PC
+
+Ripley bloquea al servidor de Render, pero no a una conexión de casa. Por eso sus
+precios se leen en tu PC y se suben en el panel. El PC no necesita claves ni
+acceso a la base de datos.
+
+**Preparación (una sola vez).** Instala [Node.js 20 o superior](https://nodejs.org)
+y [Python 3.10 o superior](https://www.python.org/downloads/). Python sólo se usa si
+Ripley rechaza la lectura normal. Luego, en una terminal dentro de la carpeta del proyecto:
+
+```bash
+# Linux
+cd backend
+npm install
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+```powershell
+# Windows (PowerShell)
+cd backend
+npm install
+py -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+```
+
+**Cada vez que quieras actualizar** (igual en Linux y Windows):
+
+1. Dentro de `backend`, ejecuta `npm run scrape:ripley`. Al final muestra cuántos
+   productos leyó, los errores y la ruta del archivo `ripley-AAAA-MM-DD.json`.
+2. En el sitio entra a **Administración > Subir Ripley** y elige ese archivo. Sirve por 48 horas.
+3. Revisa la vista previa y presiona **Confirmar**. Hasta ese momento no cambia nada.
+
+Si una página falla, el comando no genera el archivo, porque los perfumes que
+faltan se borrarían del sitio: espera unos minutos y repite. Con
+`npm run scrape:ripley -- --incompleto` se guarda de todas formas. Para una prueba
+corta usa `npm run scrape:ripley -- --paginas 1`; ese archivo termina en `-prueba.json` y no se debe subir.
+
+Si el archivo quitaría más del 30 % de los productos guardados de Ripley, el panel
+pide marcar «Forzar». Cada carga queda en la tabla `catalog_imports`: quién, cuándo,
+huella SHA-256 del archivo, cantidades y resultado. El backend acepta hasta 10 MB,
+pero Vercel corta en 4,5 MB, así que el panel avisa desde los 4 MB (unos 8.000 productos).
 
 ## Revalidación del frontend
 

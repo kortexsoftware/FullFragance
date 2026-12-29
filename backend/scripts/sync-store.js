@@ -9,11 +9,15 @@
  */
 require("dotenv").config();
 
-const { startCatalogSync, getCatalogSyncJob, SUPPORTED_SOURCES } = require("../src/services/catalogSyncJob");
+const { startCatalogSync, getCatalogSyncJob, isStoreDisabled, disabledStoreMessage, SUPPORTED_SOURCES } = require("../src/services/catalogSyncJob");
 
 const source = process.argv[2];
 if (!SUPPORTED_SOURCES.includes(source)) {
   console.error(`Uso: node scripts/sync-store.js <tienda>\nTiendas: ${SUPPORTED_SOURCES.join(", ")}`);
+  process.exit(1);
+}
+if (isStoreDisabled(source)) {
+  console.error(`${disabledStoreMessage(source)} (SCRAPER_DISABLED_STORES)`);
   process.exit(1);
 }
 if (!process.env.DATABASE_URL) {
