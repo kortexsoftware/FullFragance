@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { api, productImageCandidates } from "@/shared/api/client";
@@ -10,9 +10,11 @@ import { BrandIcon } from "@/shared/components/BrandIcon";
 import { Icon } from "@/shared/components/Icon";
 import { useImageFallback } from "@/shared/hooks/useImageFallback";
 import { DONATION_URL, SITE_EMAIL, SITE_WHATSAPP } from "@/shared/social";
+import { currentPerfume, subscribeCurrentPerfume } from "@/features/catalog/domain/currentPerfume";
 import { money, shortName } from "@/features/catalog/domain/display";
-import { cheapestAnswer, errorText, favoritesAnswer, offersAnswer, searchAnswer } from "../domain/answers";
-import { busyText, chatReducer, CHIP_LABELS, createBudget, followUps, loadingText, nextChipIndex, WELCOME_CHIPS, type Answer, type ProductCard, type StoreCard, type Topic, type Turn } from "../domain/chat";
+import { cheaperAnswer, cheapestAnswer, compareAnswer, errorText, favoritesAnswer, giftAnswer, offersAnswer, pickAnswer, searchAnswer, worthAnswer } from "../domain/answers";
+import { busyText, chatReducer, CHIP_LABELS, createBudget, followUps, GUIDE_CHIPS, isPicking, isPickTopic, loadingText, nextChipIndex, productHref, WELCOME_CHIPS, type Answer, type ChipTopic, type CompareColumn, type Option, type ProductCard, type StoreCard, type Topic, type Turn, type TurnContext } from "../domain/chat";
+import { giftReady, giftStep, pickedFromDetail, pickedFromSuggestion, pickedName, pickPrompt, picksReady } from "../domain/guides";
 import { CloseIcon } from "./NichoBot";
 import { NichoBotMascot } from "./NichoBotMascot";
 import styles from "./nichobot.module.css";
@@ -31,8 +33,6 @@ const fixedAnswers: Partial<Record<Topic, Answer>> = {
   contact: { text: "Escríbenos por WhatsApp o correo. Respondemos dudas, errores de precio y sugerencias." },
 };
 
-const productHref = (id: string) => `/perfumes/${encodeURIComponent(id)}`;
-
 export function NichoBotPanel({ id, open, onClose }: NichoBotPanelProps) {
   const favorites = useOptionalSession()?.favorites ?? noFavorites;
   const [turns, dispatch] = useReducer(chatReducer, []);
@@ -49,6 +49,8 @@ export function NichoBotPanel({ id, open, onClose }: NichoBotPanelProps) {
   const suggestions = suggested.query === query ? suggested.products : [];
   const last = turns.at(-1);
   const searching = last?.status === "loading";
+  const picking = isPicking(last) ? last : null;
+  const openPerfume = useSyncExternalStore(subscribeCurrentPerfume, currentPerfume, () => null);
 
   // El panel se monta con la primera apertura: es la primera petición del bot.
   useEffect(() => {
@@ -81,43 +83,67 @@ export function NichoBotPanel({ id, open, onClose }: NichoBotPanelProps) {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [open, query, budget]);
 
-  async function run(topic: Topic, said: string, productId?: string) {
+  /** Pasos que se responden sin pedir nada: textos fijos y preguntas de los flujos. */
+  function instantAnswer(topic: Topic, { gift, picked, query: typed }: TurnContext): Answer | undefined {
+    if (topic === "gift") return giftReady(gift) ? undefined : giftStep(gift);
+    if (isPickTopic(topic)) return typed || picksReady(topic, picked) ? undefined : pickPrompt(topic, picked, openPerfume && pickedFromDetail(openPerfume));
+    return fixedAnswers[topic];
+  }
+
+  async function run(topic: Topic, said: string, context: TurnContext = {}) {
+    const { productId, gift = [], picked = [], query: typed } = context;
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
     const turn = ++lastId.current;
-    dispatch({ type: "start", id: turn, topic, said, productId });
+    dispatch({ type: "start", id: turn, topic, said, ...context });
 
-    const fixed = fixedAnswers[topic];
+    const fixed = instantAnswer(topic, context);
     if (fixed) {
       dispatch({ type: "answer", id: turn, answer: fixed });
-      if (topic !== "contact") inputRef.current?.focus();
+      // Con opciones a la vista no se abre el teclado: las taparía en móvil.
+      if (topic !== "contact" && !fixed.options) inputRef.current?.focus();
       return;
     }
-    const cost = topic === "favorites" && !favorites.length ? 0 : topic === "search" && !productId ? 3 : 1;
+    const cost = topic === "favorites" && !favorites.length ? 0 : topic === "search" && !productId ? 3
+      : topic === "gift" || (!typed && (topic === "cheaper" || topic === "compare")) ? 2 : 1;
     const wait = budget.take(cost);
     if (wait) return dispatch({ type: "fail", id: turn, error: busyText(wait) });
     try {
       const answer = topic === "offers" ? await offersAnswer()
         : topic === "cheapest" ? await cheapestAnswer(controller.signal)
           : topic === "favorites" ? await favoritesAnswer(favorites)
-            : await searchAnswer(said, controller.signal, productId);
+            : topic === "gift" ? await giftAnswer(gift, controller.signal)
+              : isPickTopic(topic) && typed ? await pickAnswer(topic, picked, typed, controller.signal)
+                : topic === "cheaper" ? await cheaperAnswer(picked[0], controller.signal, openPerfume)
+                  : topic === "worth" ? await worthAnswer(picked[0], controller.signal, openPerfume)
+                    : topic === "compare" ? await compareAnswer(picked, controller.signal, openPerfume)
+                      : await searchAnswer(said, controller.signal, productId);
       dispatch({ type: "answer", id: turn, answer });
     } catch (reason) {
       if (!controller.signal.aborted) dispatch({ type: "fail", id: turn, error: errorText(reason) });
     }
   }
 
-  function search(text: string, productId?: string) {
+  function search(text: string, product?: SuggestProduct) {
     if (text.length < 2) return inputRef.current?.focus();
     setDraft("");
-    void run("search", text.slice(0, 120), productId);
+    const said = text.slice(0, 120);
+    if (!picking) return void run("search", said, { productId: product?.id });
+    const picked = picking.picked ?? [];
+    if (!product) return void run(picking.topic, said, { picked, query: said });
+    const perfume = pickedFromSuggestion(product);
+    void run(picking.topic, pickedName(perfume), { picked: picked.some(({ id }) => id === perfume.id) ? picked : [...picked, perfume] });
   }
 
   /** El botón pulsado puede desaparecer al responder: el foco no debe perderse. */
-  function pick(topic: Exclude<Topic, "search">) {
+  function pick(topic: ChipTopic) {
+    choose({ label: CHIP_LABELS[topic], topic, context: {} });
+  }
+
+  function choose({ label, topic, context }: Option) {
     panelRef.current?.focus({ preventScroll: true });
-    void run(topic, CHIP_LABELS[topic]);
+    void run(topic, label, context);
   }
 
   if (!open) return null;
@@ -138,7 +164,11 @@ export function NichoBotPanel({ id, open, onClose }: NichoBotPanelProps) {
         <div ref={logRef} className={styles.log} onClick={event => { if ((event.target as Element).closest('a[href^="/"]')) onClose(false); }}>
           <div className={styles.answer}>
             <p className={styles.bubble}>¡Hola! Te ayudo a encontrar el mejor precio de tu perfume. ¿Qué buscas?</p>
-            <Chips label="Temas frecuentes" topics={WELCOME_CHIPS} onPick={pick}>
+            <Chips label="Precios y ofertas" topics={WELCOME_CHIPS} onPick={pick} />
+            <Chips label="Te ayudo a elegir" topics={GUIDE_CHIPS} onPick={pick} />
+            <Chips label="Atajos" topics={["contact"]} onPick={pick}>
+              <Link prefetch={false} className={styles.chip} href="/ruleta">🎲 Sorpréndeme</Link>
+              <Link prefetch={false} className={styles.chip} href="/solo-en-una-tienda">🏬 Solo en una tienda</Link>
               <a className={`${styles.chip} ${styles.chipDonate}`} href={DONATION_URL} target="_blank" rel="noopener noreferrer">
                 <Icon name="heart" size={14} /> Apoya FullFragance
               </a>
@@ -146,10 +176,14 @@ export function NichoBotPanel({ id, open, onClose }: NichoBotPanelProps) {
           </div>
           {turns.map(turn => (
             <TurnView key={turn.id} turn={turn} storeCount={storeCount}>
+              {turn === last && turn.answer?.options && <Options options={turn.answer.options} onChoose={choose} />}
               {turn === last && turn.status !== "loading" && (
-                <Chips label={turn.answer?.empty ? "Puedes probar con" : "También puedo ayudarte con"} topics={followUps(turn)} onPick={pick}>
+                <Chips label={turn.answer?.empty ? "Puedes probar con" : isPicking(turn) || turn.answer?.options ? "O si prefieres" : "También puedo ayudarte con"} topics={followUps(turn)} onPick={pick}>
                   {turn.status === "error" && (
-                    <button type="button" className={styles.chip} onClick={() => { panelRef.current?.focus({ preventScroll: true }); void run(turn.topic, turn.said, turn.productId); }}>Reintentar</button>
+                    <button type="button" className={styles.chip} onClick={() => { panelRef.current?.focus({ preventScroll: true }); void run(turn.topic, turn.said, turn); }}>Reintentar</button>
+                  )}
+                  {turn.topic === "gift" && Boolean(turn.gift?.length) && (
+                    <button type="button" className={styles.chip} onClick={() => choose({ label: "Empezar de nuevo", topic: "gift", context: {} })}>↺ Empezar de nuevo</button>
                   )}
                 </Chips>
               )}
@@ -166,8 +200,8 @@ export function NichoBotPanel({ id, open, onClose }: NichoBotPanelProps) {
                 const name = `${product.brand} ${shortName(product.name, product.brand)}`;
                 return (
                   <li key={product.id}>
-                    <button type="button" onClick={() => { search(name, product.id); inputRef.current?.focus(); }}>
-                      <span>{name}</span><small>desde {money.format(product.minPrice)}</small>
+                    <button type="button" onClick={() => { search(name, product); inputRef.current?.focus(); }}>
+                      <span>{picking ? pickedName(pickedFromSuggestion(product)) : name}</span><small>desde {money.format(product.minPrice)}</small>
                     </button>
                   </li>
                 );
@@ -178,8 +212,8 @@ export function NichoBotPanel({ id, open, onClose }: NichoBotPanelProps) {
             ref={inputRef}
             value={draft}
             onChange={event => setDraft(event.target.value)}
-            placeholder="¿Qué perfume buscas?"
-            aria-label="¿Qué perfume buscas?"
+            placeholder={picking ? "Escribe el nombre del perfume" : "¿Qué perfume buscas?"}
+            aria-label={picking ? "Nombre del perfume que quieres elegir" : "¿Qué perfume buscas?"}
             enterKeyHint="search"
             autoComplete="off"
             maxLength={120}
@@ -234,7 +268,7 @@ function useDialog(open: boolean, panelRef: React.RefObject<HTMLElement | null>,
   }, [open, panelRef, onClose]);
 }
 
-function Chips({ label, topics, onPick, children }: { label: string; topics: readonly Exclude<Topic, "search">[]; onPick: (topic: Exclude<Topic, "search">) => void; children?: React.ReactNode }) {
+function Chips({ label, topics, onPick, children }: { label: string; topics: readonly ChipTopic[]; onPick: (topic: ChipTopic) => void; children?: React.ReactNode }) {
   if (!topics.length && !children) return null;
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const chips = [...event.currentTarget.querySelectorAll<HTMLElement>("button, a")];
@@ -251,6 +285,57 @@ function Chips({ label, topics, onPick, children }: { label: string; topics: rea
         {children}
       </div>
     </div>
+  );
+}
+
+/** Opciones de un paso: botones cortos o, al elegir un perfume, una lista. */
+function Options({ options, onChoose }: { options: Option[]; onChoose: (option: Option) => void }) {
+  const list = options.some(option => option.detail);
+  return (
+    <div className={list ? styles.optionList : styles.chips} role="group" aria-label="Opciones">
+      {options.map(option => (
+        <button key={option.label + (option.context.picked?.at(-1)?.id ?? "")} type="button" className={list ? undefined : `${styles.chip} ${styles.option}`} onClick={() => onChoose(option)}>
+          <span>{option.label}</span>{option.detail && <small>{option.detail}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function CompareTable({ columns }: { columns: [CompareColumn, CompareColumn] }) {
+  const best = Math.min(...columns.map(column => column.price ?? Infinity));
+  return (
+    <table className={styles.compare}>
+      <caption className={styles.srOnly}>Comparación de {columns[0].title} y {columns[1].title}</caption>
+      <thead>
+        <tr>
+          <td />
+          {columns.map(column => (
+            <th key={column.id} scope="col">
+              <Link prefetch={false} href={productHref(column.id)}><Photo {...column.image} /><span>{column.title}</span></Link>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Mejor precio</th>
+          {columns.map(column => (
+            <td key={column.id} data-best={column.price === best || undefined}>
+              {column.price !== null && <strong>{money.format(column.price)}</strong>}
+              <span>{column.soldOut ? "Agotado" : column.store ? `en ${column.store}` : "Sin precio"}</span>
+            </td>
+          ))}
+        </tr>
+        {columns[0].rows.map(({ label }, index) => (
+          <tr key={label}><th scope="row">{label}</th>{columns.map(column => <td key={column.id}>{column.rows[index].value}</td>)}</tr>
+        ))}
+        <tr>
+          <th scope="row">Ficha</th>
+          {columns.map(column => <td key={column.id}><Link prefetch={false} className={styles.compareLink} href={productHref(column.id)} aria-label={`Ver ${column.title}`}>Ver perfume</Link></td>)}
+        </tr>
+      </tbody>
+    </table>
   );
 }
 
@@ -271,6 +356,12 @@ function TurnView({ turn, storeCount, children }: { turn: Turn; storeCount?: num
         <div className={styles.answer}>
           <p className={styles.bubble}>{answer.text}</p>
           {answer.cards?.map(card => <Card key={card.id} card={card} />)}
+          {answer.facts && (
+            <dl className={styles.guideFacts}>
+              {answer.facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+            </dl>
+          )}
+          {answer.compare && <CompareTable columns={answer.compare} />}
           {answer.stores && answer.stores.rows.length > 0 && main && (
             <div className={styles.stores}>
               <h3>Comparar tiendas</h3>
@@ -359,6 +450,7 @@ function Card({ card }: { card: ProductCard }) {
           <strong>{card.price === null ? "Ver precio" : money.format(card.price)}</strong>
           {(card.soldOut || card.store) && <span>{card.soldOut ? "Sin stock" : `en ${card.store}`}</span>}
         </span>
+        {card.note && <span className={styles.cardSavings}>{card.note}</span>}
         {card.savings > 0 && <span className={styles.cardSavings}>Ahorras {money.format(card.savings)} (−{card.savingsPct}%)</span>}
       </span>
     </Link>
