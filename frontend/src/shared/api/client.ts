@@ -75,19 +75,26 @@ export const session = {
     await request<void>("/auth/logout", { method: "POST", body: "{}" }).catch(() => undefined);
   },
 };
-export function productImageUrl(imageUrl?: string | null) {
+export function originalProductImageUrl(imageUrl?: string | null) {
   if (!imageUrl) return imageUrl;
-  const cdn = process.env.NEXT_PUBLIC_IMAGE_CDN_URL?.replace(/\/$/, "");
-  if (cdn) return `${cdn}/img?u=${encodeURIComponent(imageUrl)}`;
   if (/https:\/\/(?:rimage|home)\.ripley\.cl\//i.test(imageUrl)) {
     return `${apiUrl()}/images/ripley?url=${encodeURIComponent(imageUrl)}`;
   }
   return imageUrl;
 }
+export function productImageUrl(imageUrl?: string | null) {
+  const cdn = process.env.NEXT_PUBLIC_IMAGE_CDN_URL?.replace(/\/$/, "");
+  if (cdn && imageUrl?.startsWith("https://")) return `${cdn}/img?u=${encodeURIComponent(imageUrl)}`;
+  return originalProductImageUrl(imageUrl);
+}
 export function productImageCandidates(product: { imageUrl?: string | null; imageUrls?: string[] }) {
-  return [...new Set([product.imageUrl, ...(product.imageUrls || [])]
-    .map(productImageUrl)
-    .filter((imageUrl): imageUrl is string => Boolean(imageUrl)))];
+  const raw = [product.imageUrl, ...(product.imageUrls || [])]
+    .filter((imageUrl): imageUrl is string => Boolean(imageUrl));
+  const preferred = raw.map(productImageUrl).filter((url): url is string => Boolean(url));
+  // Existing onError handlers exhaust the CDN candidates before trying the
+  // previous URLs (including Ripley's proxy) and finally the stores directly.
+  const fallback = process.env.NEXT_PUBLIC_IMAGE_CDN_URL ? [...raw.map(originalProductImageUrl), ...raw] : [];
+  return [...new Set([...preferred, ...fallback].filter((url): url is string => Boolean(url)))];
 }
 export const api = {
   adminLogin: (body: { email: string; password: string; captchaToken?: string }) => request<AdminLoginResult>("/auth/login", { method: "POST", body: JSON.stringify(body) }),

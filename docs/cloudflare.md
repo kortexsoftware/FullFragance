@@ -12,12 +12,12 @@ en una captura, en el navegador ni en variables que comiencen con NEXT_PUBLIC.
 ## 1. Preparar el dominio de la API
 
 1. Agrega en Render un dominio personalizado para la API, por ejemplo el
-   subdominio `api` de tu dominio. Sigue la comprobación de dominio que muestra
-   Render y espera que su certificado esté listo.
+   subdominio `api` de tu dominio. Copia el registro de comprobación que indique
+   Render y continúa con DNS antes de esperar el certificado.
 2. En Cloudflare DNS crea el registro que indique Render para ese subdominio.
-   El destino debe ser el servicio de Render, nunca la web de Vercel. Termina
-   con la nube naranja: **Proxied**. Si Render pide comprobarlo primero sin
-   proxy, haz esa comprobación y después vuelve a activar el proxy.
+   El destino debe ser el servicio de Render, nunca la web de Vercel. Usa
+   primero nube gris (**DNS only**); espera la verificación del dominio y el
+   certificado en Render. Solo entonces cambia a nube naranja (**Proxied**).
 3. Usa SSL/TLS **Full (strict)**; el origen debe tener HTTPS válido. No uses
    Flexible. Conserva los registros de correo y comprobación de otros servicios.
 4. Para el dominio de la web y `www`, conserva exactamente los destinos que
@@ -111,8 +111,14 @@ Referencia: [ajustes de Cache Rules](https://developers.cloudflare.com/cache/how
    qué se puede descargar y guardar.
 2. En `cloudflare/images-worker` ejecuta `npm ci` en tu equipo. Se requiere
    Node 22.19.0 o superior compatible con las versiones fijadas. Ejecuta `npm test`.
-3. En `wrangler.toml` reemplaza únicamente el nombre de bucket de ejemplo y,
-   si lo necesitas, el nombre del Worker. La vinculación debe llamarse `IMAGES`.
+3. En `wrangler.toml` reemplaza los nombres de ejemplo del bucket y del Worker,
+   y el `namespace_id` del limitador por un entero positivo propio, distinto
+   de los que uses para otros limitadores de tu cuenta. Conserva los bindings
+   `IMAGES` e `IMAGE_DOWNLOAD_LIMITER`. Este último permite 30 descargas nuevas
+   por IP cada 60 segundos; sin él el Worker no inicia descargas. Es un límite
+   aproximado por ubicación de Cloudflare, no un presupuesto mundial estricto.
+   Conserva `global_fetch_strictly_public` para impedir conexiones a IPs privadas
+   incluso si cambia el DNS de una tienda permitida.
    No pongas claves ni IDs de cuenta en ese archivo. La opción `IMAGES_ENABLED`
    viene apagada.
 4. Revisa `src/policy.js`: contiene hosts exactos de las 14 tiendas y sus CDN,
@@ -132,20 +138,38 @@ Referencia: [ajustes de Cache Rules](https://developers.cloudflare.com/cache/how
    `encodeURIComponent`. La primera lectura descarga y guarda; las siguientes
    leen R2. El Worker envía el referer de Ripley, no reenvía cookies ni tokens,
    rechaza redirecciones, IPs literales, otros hosts, SVG, tipos que no sean
-   fotos, archivos vacíos y archivos mayores de 5 MB. El límite también se
+   fotos, firmas de archivo falsas, archivos vacíos y archivos mayores de 5 MB.
+   Compara Content-Type con los bytes JPEG, PNG, WebP, GIF o AVIF antes de
+   guardar; si no coinciden, no guarda la respuesta. El límite también se
    comprueba cuando la tienda no informa el tamaño. Hay un plazo de descarga
-   de 15 segundos.
+   de 15 segundos. HEAD consulta solo metadatos de objetos existentes en R2 y
+   devuelve 404 si aún no están guardados; usa GET para monitores de descarga.
 8. Para reducir también lecturas de R2, crea una Cache Rule **Eligible for
    cache** solo en ese hostname y la ruta exacta `/img`, GET/HEAD, sin Cookie
-   ni Authorization. Conserva el parámetro `u` completo en la clave y respeta
-   el encabezado del origen. Mantén bypass final para Cookie, Authorization,
+   ni Authorization. Si tu plan permite elegir parámetros de la clave, incluye
+   únicamente `u` e ignora los demás. El Worker siempre calcula la clave R2 solo
+   con la URL canonizada de `u`, sin usar otros parámetros de la solicitud.
+   Respeta el encabezado del origen. Mantén bypass final para Cookie, Authorization,
    otros métodos y errores; nunca fuerces el almacenamiento de errores.
+   Agrega también una regla de Rate Limiting para ese hostname y ruta `/img`,
+   por IP, para frenar abuso de solicitudes aunque sean aciertos de R2. El
+   binding del código limita las descargas nuevas; la regla del borde limita
+   también lecturas repetitivas. Empieza con un umbral acorde al tamaño de tu
+   catálogo y revisa eventos antes de endurecerlo para usuarios de redes compartidas.
 9. Configura `NEXT_PUBLIC_IMAGE_CDN_URL` en Vercel con el origen HTTPS de ese
    dominio, sin `/img`, query ni fragmento. Reconstruye el frontend: las variables
    NEXT_PUBLIC se incorporan durante el build. La CSP actual ya permite imágenes
    HTTPS; `next/image` conserva su configuración sin optimización.
+   Si una foto falla en el Worker, las tarjetas prueban las URLs anteriores y
+   las originales de tienda; para Ripley también prueban el proxy existente.
+   Los metadatos Open Graph, Twitter y datos estructurados usan la ruta anterior
+   directamente porque los rastreadores no ejecutan el respaldo de JavaScript.
 
 La clave R2 es SHA-256 de la URL normalizada, sin fragmento, dentro de `images/`.
+Se conservan solo `width`, `height`, `w`, `h`, `quality`, `q`, `sw`, `sh`,
+`format`, `fmt` y `v` de la URL de tienda, ordenados y sin repetidos; el resto
+se descarta antes de descargar y calcular el hash. Se toma el primer valor si
+un parámetro se repite. Una query de seguimiento distinta no crea otro objeto.
 No incluye cookies ni datos de usuarios. El caché de las fotos dura un año y es
 inmutable. Si una tienda reemplaza una foto manteniendo la misma URL, el dueño
 debe borrar ese objeto de R2 y purgar la URL completa del Worker en Cloudflare;
@@ -153,6 +177,8 @@ las copias que ya tenga un navegador pueden durar hasta su vencimiento. Para
 un cambio inmediato usa una URL de imagen nueva. El Worker no transforma fotos.
 Configura alertas de consumo y límites de abuso para evitar descargas de muchas
 URLs distintas en los hosts permitidos.
+
+Referencia: [binding de límites de solicitudes](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
 
 ## 6. Carga inicial opcional de imágenes
 
@@ -164,8 +190,9 @@ se ha hecho esta carga durante el desarrollo.
    terminal privada. No uses el usuario de escritura de la aplicación ni pegues
    la conexión en una línea que vayas a compartir.
 2. En `cloudflare/images-worker`, ejecuta `npm run backfill` o
-   `npm run backfill -- --dry-run`. Lee URLs distintas con un cursor en una
-   transacción READ ONLY, valida los hosts y muestra solo contadores. No hace
+   `npm run backfill -- --dry-run`. Lee URLs distintas con SELECTs cortos,
+   paginados por URL, en una conexión de solo lectura; valida los hosts y muestra
+   solo contadores. No mantiene una transacción abierta entre lotes. No hace
    solicitudes al Worker ni escribe en R2 o PostgreSQL.
 3. Revisa los contadores `allowed` y `skipped`. Investiga las omitidas por tu
    cuenta si corresponde; no amplíes la lista para aceptar cualquier dominio.
@@ -173,10 +200,15 @@ se ha hecho esta carga durante el desarrollo.
    Worker. Cuando decidas cargar, ejecuta `npm run backfill -- --apply`.
    Hace solicitudes de una en una al Worker, con plazo de 30 segundos; nunca
    escribe en PostgreSQL. R2 recibe imágenes a través del mismo código validado.
+   Espera 2,1 segundos antes de cada solicitud para quedar por debajo de 30 por
+   minuto. Puede tardar varias horas; otras personas de la misma IP pueden
+   consumir parte del cupo. Si recibe un límite o falla una imagen, la cuenta
+   como fallida y puedes volver a ejecutar la carga después.
 5. Puedes repetir la carga: el hash de la URL hace que una imagen existente se
    reutilice. No se sobrescriben los objetos encontrados. Si hay fallos,
    `failed` los cuenta y el proceso termina con error para que puedas reintentar.
-   La transacción se cierra con ROLLBACK incluso si falla la lectura.
+   Cada SELECT termina antes de empezar las descargas: no queda un cursor ni
+   una transacción reteniendo la limpieza de PostgreSQL durante las esperas.
 
 ## 7. Variables que debe revisar el dueño
 
@@ -206,6 +238,10 @@ uses, sin rutas. No agregues el origen de API como frontend ni un comodín.
    `npm run build` en frontend, y `npm test` en cloudflare/images-worker.
    Las pruebas del Worker usan Miniflare con R2 local y respuestas simuladas;
    no requieren cuenta, secretos ni recursos de Cloudflare.
+   En la base revisada, el lint general ya falla en
+   `frontend/src/features/admin/components/MonitoringSection.tsx:41` por
+   `react-hooks/set-state-in-effect`; no lo causa la configuración de Cloudflare.
+   Si sigue apareciendo ese mismo error, corresponde a una corrección aparte.
 2. Después de tu configuración, comprueba dos GET iguales de catálogo sin
    credenciales: misma respuesta, `CDN-Cache-Control` público y un HIT cuando
    la regla y el nodo de caché lo permitan. Comprueba búsquedas distintas para

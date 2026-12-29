@@ -1,6 +1,7 @@
 name = "replace-with-worker-name"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = false
 
 [vars]
@@ -9,3 +10,8 @@ IMAGES_ENABLED = "false"
 [[r2_buckets]]
 binding = "IMAGES"
 bucket_name = "REPLACE_WITH_BUCKET_NAME"
+
+[[ratelimits]]
+name = "IMAGE_DOWNLOAD_LIMITER"
+namespace_id = "REPLACE_WITH_UNIQUE_POSITIVE_INTEGER"
+simple = { limit = 30, period = 60 }

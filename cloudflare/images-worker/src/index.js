@@ -1,4 +1,4 @@
-import { safeImageUrl, imageKey, MAX_BYTES, CACHE_CONTROL } from "./policy.js";
+import { safeImageUrl, imageKey, imageContentType, MAX_BYTES, CACHE_CONTROL } from "./policy.js";
 const types = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
 function fail(status) {
   return new Response("Imagen no disponible", { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
@@ -20,11 +20,20 @@ export default {
     if (!target) return fail(400);
     try {
       const key = await imageKey(target);
-      const stored = await env.IMAGES.get(key);
+      const stored = request.method === "HEAD" ? await env.IMAGES.head(key) : await env.IMAGES.get(key);
       if (stored) return imageResponse(request.method === "HEAD" ? null : stored.body, stored.httpMetadata.contentType);
       // HEAD is read-only and never starts a download/backfill.
       if (request.method === "HEAD") return fail(404);
-      const headers = { Accept: "image/avif,image/webp,image/png,image/jpeg,image/gif", "User-Agent": "FullFragranceImages/1.0" };
+      // Cloudflare overwrites this header at ingress. Never use X-Forwarded-For
+      // supplied by a visitor. Missing identity shares a conservative bucket.
+      if (!env.IMAGE_DOWNLOAD_LIMITER) return fail(503);
+      const { success } = await env.IMAGE_DOWNLOAD_LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" });
+      if (!success) {
+        const response = fail(429);
+        response.headers.set("Retry-After", "60");
+        return response;
+      }
+      const headers = { Accept: "image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.8", "User-Agent": "FullFragranceImages/1.0" };
       if (["rimage.ripley.cl", "home.ripley.cl", "ripley.scene7.com"].includes(new URL(target).hostname)) {
         headers.Referer = "https://simple.ripley.cl/";
       }
@@ -55,8 +64,10 @@ export default {
       const body = new Uint8Array(size);
       let offset = 0;
       for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength; }
-      await env.IMAGES.put(key, body, { httpMetadata: { contentType, cacheControl: CACHE_CONTROL } });
-      return imageResponse(body, contentType);
+      const detectedType = imageContentType(body);
+      if (!detectedType || detectedType !== contentType) return fail(502);
+      await env.IMAGES.put(key, body, { httpMetadata: { contentType: detectedType, cacheControl: CACHE_CONTROL } });
+      return imageResponse(body, detectedType);
     } catch { return fail(502); }
   },
 };

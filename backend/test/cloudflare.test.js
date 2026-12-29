@@ -3,6 +3,17 @@ const assert = require("node:assert/strict");
 const express = require("express");
 const { cloudflareClientIp, cloudflareCache } = require("../src/middleware/cloudflare");
 const { createRateLimiter } = require("../src/middleware/rateLimit");
+test("public responses without a recognized TTL explicitly disable CDN storage", async t => {
+  env(t, "CLOUDFLARE_CACHE_ENABLED", "true");
+  const app = express();
+  app.use(cloudflareCache);
+  app.get("/api/catalog/search", (req, res) => res.set("Cache-Control", req.query.policy).send("public data"));
+  const url = await serve(t, app);
+  for (const policy of ["public", "public, max-age = 60", 'public, max-age="60"']) {
+    const response = await fetch(`${url}/api/catalog/search?policy=${encodeURIComponent(policy)}`);
+    assert.equal(response.headers.get("cdn-cache-control"), "no-store", policy);
+  }
+});
 function env(t, name, value) {
   const previous = process.env[name];
   process.env[name] = value;

@@ -41,7 +41,7 @@ function cloudflareCache(req, res, next) {
     const policy = String(res.getHeader("Cache-Control") || "");
     if (publicRoute && !credentials && res.statusCode < 400 && /(?:^|,\s*)public(?:,|$)/.test(policy) && !res.getHeader("Set-Cookie")) {
       const age = /(?:^|,\s*)max-age=(\d+)/.exec(policy)?.[1];
-      if (age) res.setHeader("CDN-Cache-Control", `public, s-maxage=${age}`);
+      res.setHeader("CDN-Cache-Control", age ? `public, s-maxage=${age}` : "no-store");
     } else {
       res.setHeader("Cache-Control", "private, no-store");
       res.setHeader("CDN-Cache-Control", "no-store");

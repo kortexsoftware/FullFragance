@@ -7,7 +7,7 @@ import { AdBanner } from "@/shared/components/AdBanner";
 import { AdSidebarLayout } from "@/shared/components/AdSidebarLayout";
 import { ProductDetail } from "@/features/catalog/components/ProductDetail";
 import { MIN_INDEXED_STORES } from "@/features/catalog/domain/indexing";
-import { api, ApiError, productImageUrl } from "@/shared/api/client";
+import { api, ApiError, originalProductImageUrl } from "@/shared/api/client";
 import type { ProductDetailResult } from "@/shared/api/types";
 
 const SITE_URL = "https://fullfragance.cl";
@@ -81,7 +81,8 @@ export async function generateMetadata({
   const { product, minPrice } = data;
   const title = `${product.brand} ${product.name}`.trim();
   const priceText = minPrice > 0 ? ` desde ${money.format(minPrice)}` : "";
-  const image = productImageUrl(product.imageUrl);
+  // Crawlers cannot run the client image fallback after a CDN failure.
+  const image = originalProductImageUrl(product.imageUrl);
   const url = `/perfumes/${id}`;
   const storeCount = productStoreCount(data);
   const description = `Compara ${title} en ${storeCount} ${storeCount === 1 ? "tienda" : "tiendas"} de Chile${priceText}. Revisa su historial de precios y si hoy está más barato que de costumbre.`;
@@ -127,7 +128,7 @@ function structuredData(id: string, { product, prices, dupes }: ProductDetailRes
         "@type": "Product", name: related.name, brand: { "@type": "Brand", name: related.brand },
         url: `${SITE_URL}/perfumes/${encodeURIComponent(related.id)}`,
       })) : undefined,
-    image: productImageUrl(product.imageUrl) || undefined,
+    image: originalProductImageUrl(product.imageUrl) || undefined,
     offers: amounts.length
       ? {
           "@type": "AggregateOffer",

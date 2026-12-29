@@ -1,8 +1,9 @@
 import pg from "pg";
 import { pathToFileURL } from "node:url";
+import { setTimeout } from "node:timers/promises";
 import { safeImageUrl } from "../src/policy.js";
 
-export async function backfill(client, { apply = false, cdnUrl, fetchImage = fetch } = {}) {
+export async function backfill(client, { apply = false, cdnUrl, fetchImage = fetch, pause = setTimeout } = {}) {
   if (apply) {
     const url = new URL(cdnUrl);
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || url.pathname !== "/") {
@@ -10,30 +11,35 @@ export async function backfill(client, { apply = false, cdnUrl, fetchImage = fet
     }
   }
   const counts = { read: 0, allowed: 0, skipped: 0, warmed: 0, failed: 0, dryRun: !apply };
-  await client.query("BEGIN READ ONLY");
-  try {
-    await client.query("DECLARE image_urls NO SCROLL CURSOR FOR SELECT DISTINCT image_url FROM scraped_products WHERE image_url IS NOT NULL");
-    for (;;) {
-      const { rows } = await client.query("FETCH FORWARD 200 FROM image_urls");
-      if (!rows.length) break;
-      for (const row of rows) {
-        counts.read++;
-        const target = safeImageUrl(row.image_url);
-        if (!target) { counts.skipped++; continue; }
-        counts.allowed++;
-        if (!apply) continue;
-        try {
-          // The Worker checks the hash in R2 first; reruns never replace hits.
-          const response = await fetchImage(`${cdnUrl.replace(/\/$/, "")}/img?u=${encodeURIComponent(target)}`, {
-            redirect: "error", signal: AbortSignal.timeout(30000),
-          });
-          await response.body?.cancel();
-          if (response.ok) counts.warmed++; else counts.failed++;
-        } catch { counts.failed++; }
-      }
+  let after = null;
+  for (;;) {
+    // Each SELECT finishes before HTTP starts. The connection itself is
+    // read-only, without a cursor/transaction held open during downloads.
+    const { rows } = await client.query(
+      "SELECT DISTINCT image_url FROM scraped_products WHERE image_url IS NOT NULL AND ($1::text IS NULL OR image_url > $1) ORDER BY image_url LIMIT 200",
+      [after],
+    );
+    if (!rows.length) break;
+    after = rows.at(-1).image_url;
+    for (const row of rows) {
+      counts.read++;
+      const target = safeImageUrl(row.image_url);
+      if (!target) { counts.skipped++; continue; }
+      counts.allowed++;
+      if (!apply) continue;
+      try {
+        // Stay below the Worker's 30 new downloads/minute per IP.
+        await pause(2100);
+        // The Worker checks the hash in R2 first; reruns never replace hits.
+        const response = await fetchImage(`${cdnUrl.replace(/\/$/, "")}/img?u=${encodeURIComponent(target)}`, {
+          redirect: "error", signal: AbortSignal.timeout(30000),
+        });
+        await response.body?.cancel();
+        if (response.ok) counts.warmed++; else counts.failed++;
+      } catch { counts.failed++; }
     }
-    return counts;
-  } finally { await client.query("ROLLBACK"); }
+  }
+  return counts;
 }
 
 async function main() {
