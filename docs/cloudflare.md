@@ -64,7 +64,8 @@ Referencia: [modificación de encabezados de solicitud](https://developers.cloud
 3. Limita la regla a estas rutas completas bajo `/api`: `/products`, `/reviews`,
    `/season`, `/prices/<id>`, `/images/ripley` y `/images/ripley/<sku>`; y bajo
    `/api/catalog`: `/notes`, `/search`, `/suggest`, `/ids`, `/stats`,
-   `/similar/<id>`, `/featured`, `/deals-of-day`, `/deal-of-day`, `/price-drops`.
+   `/similar/<id>`, `/featured`, `/deals-of-day`, `/deal-of-day`, `/price-drops`,
+   `/roulette`.
    No incluyas rutas que solo compartan un prefijo; `/reviews/admin` no es
    `/reviews`. Para `/api/prices` sin ID usa bypass: mezcla búsquedas públicas
    con una lectura administrativa. El código puede marcar las búsquedas como

@@ -31,4 +31,18 @@ async function forProduct(product) {
   return (await list()).filter(entry => entry.active && entry.productId && ids.has(entry.productId));
 }
 
-module.exports = { list, save, forProduct };
+// Enlaces vigentes agrupados por perfume, para listados. Se guardan unos minutos
+// y se renuevan al editar un enlace: ni la ruleta ni el filtro consultan la base
+// en cada visita.
+function activeByProduct() {
+  return require("./priceCaches").affiliateCache.getOrLoad("active", async () => {
+    const byProduct = new Map();
+    for (const entry of await list()) {
+      if (!entry.active || !entry.productId) continue;
+      byProduct.set(entry.productId, [...(byProduct.get(entry.productId) || []), entry]);
+    }
+    return byProduct;
+  });
+}
+
+module.exports = { list, save, forProduct, activeByProduct };

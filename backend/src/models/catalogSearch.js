@@ -1,6 +1,7 @@
 const { getComparison } = require("./priceService");
 const { normalize, normalizeBrand, identityTokens } = require("./productMatcher");
 const { PERFUME_SEGMENTS, perfumeSegmentForBrand } = require("./perfumeSegments");
+const affiliateRepository = require("./affiliateRepository");
 const { parseIntent } = require("./queryIntent");
 const { buildVocabulary, correctTokens } = require("./fuzzy");
 
@@ -142,6 +143,8 @@ function parseSearchParams(query = {}) {
     // "multiple" = sólo perfumes en 2+ tiendas; "all" o vacío = todos.
     comparison: text(query.comparison) === "multiple",
     segment: PERFUME_SEGMENTS.includes(segment) ? segment : "",
+    // Sólo perfumes con enlace vigente de Mercado Libre.
+    meli: text(query.meli) === "1",
     sort: SORT_MODES.has(sort) ? sort : "recommended",
     page: clampInt(query.page, 1, 1, Number.MAX_SAFE_INTEGER),
     pageSize: clampInt(query.pageSize, DEFAULT_PAGE_SIZE, 1, MAX_PAGE_SIZE),
@@ -225,7 +228,11 @@ async function searchCatalog(query) {
   const { matched, correctedQuery } = matchText(index, intent.text);
   // El filtro de comparación se aplica aparte para poder informar cuántos
   // perfumes comparables hay dentro del resto de filtros ("Mostrando X de Y").
-  const filtered = matched.filter((entry) => matchesFilters(entry, filters));
+  let filtered = matched.filter((entry) => matchesFilters(entry, filters));
+  if (filters.meli) {
+    const links = await affiliateRepository.activeByProduct();
+    filtered = filtered.filter(({ item }) => links.has(item.product.id) || (item.product.aliases || []).some((id) => links.has(id)));
+  }
   const comparableTotal = filtered.reduce((count, entry) => count + (entry.storeCount >= 2 ? 1 : 0), 0);
   const results = (filters.comparison ? filtered.filter((entry) => entry.storeCount >= 2) : filtered)
     .sort(comparators[filters.sort]);
@@ -403,4 +410,4 @@ async function suggest(rawQuery) {
   };
 }
 
-module.exports = { suggest, searchCatalog, comparisonsByIds, catalogIds, catalogStats, similarComparables, parseSearchParams, isSetProduct, MAX_PAGE_SIZE };
+module.exports = { getSearchIndex, suggest, searchCatalog, comparisonsByIds, catalogIds, catalogStats, similarComparables, parseSearchParams, isSetProduct, MAX_PAGE_SIZE };

@@ -125,6 +125,7 @@ export function CatalogExplorer({
   const size = searchParams.get("size") ?? "";
   const concentration = searchParams.get("concentration") ?? "";
   const minStores = searchParams.get("minStores") ?? "";
+  const meli = searchParams.get("meli") === "1";
   // Por defecto se muestran los perfumes comparables (2+ tiendas), que es lo que
   // promete el sitio. Con una búsqueda de texto se muestran todos: quien busca
   // un perfume puntual espera encontrarlo aunque esté en una sola tienda.
@@ -227,7 +228,7 @@ export function CatalogExplorer({
   }, [setFilters, defaultComparison]);
 
   const resetFilters = useCallback(() => {
-    setFilters({ brand: null, cat: null, gender: null, minPrice: null, maxPrice: null, store: null, presentation: null, comparison: null, segment: null, size: null, concentration: null, minStores: null, sort: null });
+    setFilters({ brand: null, cat: null, gender: null, minPrice: null, maxPrice: null, store: null, presentation: null, comparison: null, segment: null, size: null, concentration: null, minStores: null, meli: null, sort: null });
   }, [setFilters]);
 
   function rememberCurrentFilters() {
@@ -267,6 +268,7 @@ export function CatalogExplorer({
     size && { label: `${size} ml`, clear: () => setFilter("size", "") },
     concentration && { label: concentration, clear: () => setFilter("concentration", "") },
     minStores && { label: `En ${minStores}+ tiendas`, clear: () => setFilter("minStores", "") },
+    meli && { label: "Con Mercado Libre", clear: () => setFilter("meli", "") },
     category && { label: category, clear: () => setFilter("cat", "") },
     presentation && { label: presentation === "set" ? "Set o kit" : "Perfume individual", clear: () => setFilter("presentation", "") },
     segment && { label: activeSegment.label, clear: () => setFilter("segment", "") },

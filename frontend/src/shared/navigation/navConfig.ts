@@ -32,6 +32,7 @@ export const FEATURE_TABS: NavItem[] = [
 /** Enlaces del footer en la columna Plataforma. */
 export const FOOTER_PLATFORM_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Comparar precios" },
+  { href: "/ruleta", label: "Ruleta de perfumes" },
   { href: "/test", label: "Test olfativo", requiresAuth: true },
   { href: "/recomendaciones", label: "Recomendaciones", requiresAuth: true },
   { href: "/favoritos", label: "Favoritos" },

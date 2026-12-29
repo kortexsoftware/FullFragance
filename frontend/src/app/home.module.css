@@ -795,3 +795,34 @@
   .donation { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; margin-top: 18px; padding: 14px; }
   .donation a { grid-column: 2; justify-self: start; }
 }
+
+/* Acceso a la ruleta de perfumes */
+.roulette {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 9px 10px 9px 22px;
+  border: 1px solid var(--accent-text);
+  border-radius: 999px;
+  background: var(--chip-active-bg);
+  transition: transform var(--transition);
+}
+.roulette:hover { transform: translateY(-2px); }
+.roulette:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }
+.rouletteIcon { display: grid; flex: none; color: var(--accent-text); }
+.rouletteText { flex: 1; min-width: 0; color: var(--on-surface-muted); font-size: .9rem; line-height: 1.4; }
+.rouletteText strong { display: block; color: var(--on-surface); font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; }
+.rouletteCta { display: inline-flex; min-height: 44px; flex: none; align-items: center; gap: 6px; padding: 0 20px; border-radius: 999px; background: var(--accent-fill); color: var(--on-accent); font-weight: 700; }
+@media (max-width: 600px) {
+  .roulette { gap: 10px; margin-top: 12px; padding: 8px 8px 8px 14px; }
+  .rouletteText strong { font-size: .92rem; line-height: 1.25; }
+  .rouletteText span { display: none; }
+  .rouletteCta { padding: 0 14px; font-size: .9rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .roulette { animation: rouletteGlow 2.6s ease-in-out infinite; }
+  .roulette:hover .rouletteIcon { transform: rotate(90deg); transition: transform .35s ease; }
+}
+@media (prefers-reduced-motion: reduce) { .roulette, .roulette:hover { transform: none; transition: none; } }
+@keyframes rouletteGlow { 50% { box-shadow: 0 0 22px rgb(var(--gold-rgb) / 45%); } }

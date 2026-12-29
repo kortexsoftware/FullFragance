@@ -9,6 +9,7 @@ import { SkipToContent } from "@/shared/components/SkipToContent";
 import { SeasonProvider } from "@/features/seasons/SeasonContext";
 import { SeasonalDecor } from "@/features/seasons/components/SeasonalDecor";
 import { NichoBot } from "@/features/assistant/components/NichoBot";
+import { SupportNotice } from "@/features/support/components/SupportNotice";
 import "./globals.css";
 
 // Fuentes servidas desde el propio dominio por next/font: no dependen de
@@ -133,6 +134,7 @@ export default function RootLayout({
             <OptionalSessionProvider>
               {children}
               <NichoBot />
+              <SupportNotice />
             </OptionalSessionProvider>
             <PageViewTracker />
           </ThemeProvider>

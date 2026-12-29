@@ -2,6 +2,7 @@ const catalogRepository = require("../models/catalogRepository");
 const { getBestDeals } = require("../models/bestDeals");
 const catalogSearch = require("../models/catalogSearch");
 const { getPriceDrops } = require("../models/priceDrops");
+const { getRoulettePool } = require("../models/roulette");
 
 // El catálogo se refresca por cron cada varias horas, así que el navegador y el
 // CDN pueden servirlo sin volver a golpear el backend durante la navegación.
@@ -93,6 +94,18 @@ async function priceDrops(_req, res, next) {
   }
 }
 
+// Grupo al azar para la ruleta. Se comparte unos minutos: cada giro se resuelve
+// en el navegador con estos mismos perfumes.
+async function roulette(req, res, next) {
+  try {
+    const pool = await getRoulettePool(req.query);
+    catalogCacheHeader(res, 300);
+    res.json(pool);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // Búsqueda paginada del catálogo: filtros, orden y opciones de los selectores
 // se resuelven aquí y sólo viaja la página pedida.
 async function searchProducts(req, res, next) {
@@ -148,4 +161,4 @@ async function stats(_req, res, next) {
   }
 }
 
-module.exports = { listNotes, listProducts, featuredProducts, dealOfDay, dealsOfDay, priceDrops, searchProducts, suggest, productIds, stats, similarProducts, catalogCacheHeader };
+module.exports = { listNotes, listProducts, featuredProducts, dealOfDay, dealsOfDay, priceDrops, roulette, searchProducts, suggest, productIds, stats, similarProducts, catalogCacheHeader };
