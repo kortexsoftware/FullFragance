@@ -18,6 +18,7 @@ stub("../src/models/catalogSearch", { searchCatalog: async () => ({ products: []
 stub("../src/models/bestDeals", { getBestDeals: async () => [] });
 stub("../src/models/priceDrops", { getPriceDrops: async () => [] });
 stub("../src/models/roulette", { getRoulettePool: async () => ({ total: 0, items: [] }) });
+stub("../src/models/singleStore", { getSingleStorePage: async () => ({ total: 0, items: [] }) });
 stub("../src/models/priceService", { getComparisonForProduct: async () => ({ product: { id: "x" }, history: [] }) });
 stub("../src/models/reviewRepository", { listApproved: async () => [] });
 const app = require("../src/app");

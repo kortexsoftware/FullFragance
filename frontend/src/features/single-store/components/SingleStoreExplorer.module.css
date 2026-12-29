@@ -1,0 +1,19 @@
+/* Usa los chips, selectores, tarjetas y grilla del catálogo (catalogV2). */
+.explorer { padding-bottom: 64px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.selects { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.count { min-height: 1.5em; margin: 18px 0 14px; color: var(--on-surface-muted); font-size: .875rem; }
+
+.more { display: grid; justify-items: center; gap: 12px; margin-top: 32px; color: var(--on-surface-muted); text-align: center; }
+.more button { min-width: 180px; }
+.limit { margin-top: 32px; color: var(--on-surface-muted); text-align: center; }
+
+@media (max-width: 700px) {
+  .explorer { padding-bottom: 40px; }
+  .selects { display: grid; width: 100%; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .select { display: grid; gap: 4px; min-width: 0; }
+  .select select { width: 100%; height: 44px; }
+  .count { margin: 14px 0 10px; }
+}

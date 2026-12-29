@@ -13,7 +13,8 @@ const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP
 
 export type RailItem = {
   product: ProductPreview;
-  price: number;
+  /** null: la tienda no informa precio */
+  price: number | null;
   oldPrice?: number;
   savingsPct?: number;
   stores?: number;
@@ -117,8 +118,8 @@ function RailCard({ item }: { item: RailItem }) {
           <small className={styles.cardBrand}>{product.brand}</small>
           <span className={styles.cardName}>{product.name}</span>
           <span className={styles.cardPrice}>
-            <strong>{money.format(price)}</strong>
-            {oldPrice && oldPrice > price ? <s>{money.format(oldPrice)}</s> : null}
+            <strong>{price === null ? "Ver precio" : money.format(price)}</strong>
+            {price !== null && oldPrice && oldPrice > price ? <s>{money.format(oldPrice)}</s> : null}
           </span>
           {note
             ? <small className={styles.cardNote}>{note}</small>

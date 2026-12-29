@@ -23,5 +23,6 @@ router.get("/deals-of-day", catalogController.dealsOfDay);
 router.get("/deal-of-day", catalogController.dealOfDay);
 router.get("/price-drops", catalogController.priceDrops);
 router.get("/roulette", catalogController.roulette);
+router.get("/single-store", catalogController.singleStore);
 
 module.exports = router;
