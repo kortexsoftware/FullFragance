@@ -176,7 +176,7 @@ export function NichoBotPanel({ id, open, onClose }: NichoBotPanelProps) {
           </div>
           {turns.map(turn => (
             <TurnView key={turn.id} turn={turn} storeCount={storeCount}>
-              {turn === last && turn.answer?.options && <Options options={turn.answer.options} onChoose={choose} />}
+              {turn === last && turn.answer?.options && <Options label={turn.answer.text} options={turn.answer.options} onChoose={choose} />}
               {turn === last && turn.status !== "loading" && (
                 <Chips label={turn.answer?.empty ? "Puedes probar con" : isPicking(turn) || turn.answer?.options ? "O si prefieres" : "También puedo ayudarte con"} topics={followUps(turn)} onPick={pick}>
                   {turn.status === "error" && (
@@ -268,19 +268,21 @@ function useDialog(open: boolean, panelRef: React.RefObject<HTMLElement | null>,
   }, [open, panelRef, onClose]);
 }
 
+/** Flechas, Inicio y Fin mueven el foco dentro de un grupo de botones. */
+function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+  const chips = [...event.currentTarget.querySelectorAll<HTMLElement>("button, a")];
+  const next = nextChipIndex(event.key, chips.indexOf(document.activeElement as HTMLElement), chips.length);
+  if (next === null) return;
+  event.preventDefault();
+  chips[next].focus();
+}
+
 function Chips({ label, topics, onPick, children }: { label: string; topics: readonly ChipTopic[]; onPick: (topic: ChipTopic) => void; children?: React.ReactNode }) {
   if (!topics.length && !children) return null;
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const chips = [...event.currentTarget.querySelectorAll<HTMLElement>("button, a")];
-    const next = nextChipIndex(event.key, chips.indexOf(document.activeElement as HTMLElement), chips.length);
-    if (next === null) return;
-    event.preventDefault();
-    chips[next].focus();
-  }
   return (
     <div className={styles.chipBlock}>
       <p aria-hidden="true">{label}</p>
-      <div className={styles.chips} role="group" aria-label={label} onKeyDown={onKeyDown}>
+      <div className={styles.chips} role="group" aria-label={label} onKeyDown={moveFocus}>
         {topics.map(topic => <button key={topic} type="button" className={styles.chip} onClick={() => onPick(topic)}>{CHIP_LABELS[topic]}</button>)}
         {children}
       </div>
@@ -289,10 +291,10 @@ function Chips({ label, topics, onPick, children }: { label: string; topics: rea
 }
 
 /** Opciones de un paso: botones cortos o, al elegir un perfume, una lista. */
-function Options({ options, onChoose }: { options: Option[]; onChoose: (option: Option) => void }) {
+export function Options({ label, options, onChoose }: { label: string; options: Option[]; onChoose: (option: Option) => void }) {
   const list = options.some(option => option.detail);
   return (
-    <div className={list ? styles.optionList : styles.chips} role="group" aria-label="Opciones">
+    <div className={list ? styles.optionList : styles.chips} role="group" aria-label={label} onKeyDown={moveFocus}>
       {options.map(option => (
         <button key={option.label + (option.context.picked?.at(-1)?.id ?? "")} type="button" className={list ? undefined : `${styles.chip} ${styles.option}`} onClick={() => onChoose(option)}>
           <span>{option.label}</span>{option.detail && <small>{option.detail}</small>}

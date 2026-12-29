@@ -219,9 +219,13 @@ function compareColumn({ product, prices, affiliateLinks, storeHistory }: Produc
   const insight = priceInsight(prices, storeHistory ?? []);
   const { id, title, image } = baseCard(product);
   const buyable = best && !soldOut;
+  // Sin stock en las tiendas, el precio manual de Mercado Libre es el respaldo:
+  // nunca le gana a una tienda comparada, igual que en la ficha.
+  const manual = meli.flatMap(link => link.manualPrice ? [link.manualPrice] : []);
+  const price = buyable ? best.price : manual.length ? Math.min(...manual) : null;
   return {
     id, title, image,
-    price: buyable ? best.price : null,
+    price,
     store: buyable ? best.storeName : meli.length ? "Mercado Libre" : "",
     soldOut: soldOut && !meli.length,
     rows: [
@@ -229,7 +233,7 @@ function compareColumn({ product, prices, affiliateLinks, storeHistory }: Produc
       { label: "Formato", value: formatLabel(product) },
       { label: "Público", value: genderLabel(product.gender) || "Sin dato" },
       { label: "Categoría", value: segmentLabel(product.brand) },
-      { label: "¿Conviene hoy?", value: insight ? SHORT_VERDICT[insight.verdict] : buyable ? "Falta historial" : "Sin precio hoy" },
+      { label: "¿Conviene hoy?", value: insight ? SHORT_VERDICT[insight.verdict] : price ? "Falta historial" : "Sin precio hoy" },
     ],
   };
 }

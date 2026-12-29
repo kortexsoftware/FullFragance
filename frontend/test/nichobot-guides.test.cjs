@@ -167,3 +167,25 @@ test("el menú agrupa todos los temas y un flujo terminado no se sugiere a sí m
   for (const topic of ["cheaper", "worth", "compare"]) assert.ok(!chat.followUps(done(topic)).includes(topic));
   assert.deepEqual(chat.followUps({ ...done("worth"), picked: [] }), ["ask"]);
 });
+
+test("comparar: sin stock en tiendas usa el precio manual de Mercado Libre, sin ganarle a una tienda", () => {
+  const meli = manualPrice => ({ affiliateLinks: [{ ...link, manualPrice }, link] });
+  const onlyMeli = detail("a", "Uno", 1, { prices: [], storeHistory: [], ...meli(30000) });
+  const { compare: [a, b], text } = guides.compareResult([onlyMeli, detail("b", "Dos", 45000, meli(10000))]);
+  assert.deepEqual([a.price, a.store, a.soldOut], [30000, "Mercado Libre", false]);
+  assert.equal(a.rows.at(-1).value, "Falta historial");
+  assert.deepEqual([b.price, b.store], [45000, "Silk"]);
+  assert.match(text, /Uno es más barato, por \$15\.000/);
+  const soldOut = detail("a", "Uno", 1, { prices: [price("Silk", 5000, false)], ...meli(30000) });
+  assert.equal(guides.compareResult([soldOut, onlyMeli]).compare[0].price, 30000);
+});
+
+test("las opciones de un paso son un grupo con la pregunta como nombre y botones reales", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const { Options } = load(src("features/assistant/components/NichoBotPanel.tsx"), cache);
+  const step = guides.giftStep([]);
+  const html = renderToStaticMarkup(React.createElement(Options, { label: step.text, options: step.options, onChoose() {} }));
+  assert.ok(html.includes(`role="group" aria-label="${step.text}"`));
+  assert.equal(html.match(/<button type="button"/g).length, step.options.length);
+});
