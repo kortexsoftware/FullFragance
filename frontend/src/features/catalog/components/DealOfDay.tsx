@@ -1,13 +1,10 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import type { DealOfDay as DealData } from "@/shared/api/types";
-import { loadDeals } from "../domain/homeData";
+import { productPreview } from "../domain/productPreview";
 import { ProductRail, type RailItem } from "./ProductRail";
 
 const VISIBLE_DEALS = 12;
 
-// El backend entrega un grupo amplio de ofertas; se baraja en cada visita para
+// El backend entrega un grupo amplio de ofertas; se baraja en cada regeneración para
 // que el carrusel no muestre siempre los mismos perfumes.
 function pickRandomDeals(deals: DealData[]) {
   const shuffled = [...deals];
@@ -20,7 +17,7 @@ function pickRandomDeals(deals: DealData[]) {
 
 function toRailItem({ deal, minPrice, maxPrice, savingsPct }: DealData): RailItem {
   return {
-    product: deal,
+    product: productPreview(deal),
     price: minPrice || deal.basePrice,
     oldPrice: maxPrice,
     savingsPct,
@@ -28,14 +25,8 @@ function toRailItem({ deal, minPrice, maxPrice, savingsPct }: DealData): RailIte
   };
 }
 
-export function DealOfDay() {
-  const [items, setItems] = useState<RailItem[] | null>(null);
-
-  useEffect(() => {
-    loadDeals()
-      .then(deals => setItems(pickRandomDeals(deals).map(toRailItem)))
-      .catch(() => setItems([]));
-  }, []);
+export function DealOfDay({ deals }: { deals: DealData[] }) {
+  const items: RailItem[] = pickRandomDeals(deals).map(toRailItem);
 
   return (
     <ProductRail

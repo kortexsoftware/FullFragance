@@ -50,6 +50,8 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: ["192.168.1.14"],
   images: {
+    // Las tiendas sirven sus imágenes desde sus CDN. Evita pagar otra copia
+    // y transformaciones en Netlify; el proxy Ripley sólo resuelve hotlinking.
     unoptimized: true,
   },
   // Necesario para que Vercel identifique correctamente el proyecto Next.js

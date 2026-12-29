@@ -36,6 +36,18 @@ test("login stores token in secure HttpOnly cookie, never in JSON", async t => {
   assert.equal(response.headers.get("cache-control"), "private, no-store");
 });
 
+test("public GET forwards cache headers without forwarding the admin cookie", async t => {
+  t.mock.method(global, "fetch", async (url, options) => {
+    assert.equal(options.headers.has("authorization"), false);
+    assert.equal(options.headers.has("X-Internal-Client-IP"), false);
+    assert.notEqual(options.cache, "no-store");
+    return Response.json({ products: [] }, { headers: { "Cache-Control": "public, max-age=120, s-maxage=300" } });
+  });
+  const response = await route.GET(request("catalog/featured", { headers: { cookie: "__Host-fullfragance_session=admin-token" } }), context("catalog/featured"));
+  assert.equal(response.headers.get("cache-control"), "public, max-age=120, s-maxage=300");
+  assert.equal(response.headers.has("set-cookie"), false);
+});
+
 test("pending admin login sets no session cookie; TOTP completion sets HttpOnly cookie and returns recovery codes", async t => {
   const pending = { pendingToken: "pending-token", totpRequired: true, enrollmentRequired: true, manualKey: "test-enrollment-key" };
   t.mock.method(global, "fetch", async () => Response.json(pending));

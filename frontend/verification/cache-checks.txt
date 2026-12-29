@@ -1,0 +1,12 @@
+home-headers
+HTTP/1.1 200 OK
+x-nextjs-cache: HIT
+Cache-Control: s-maxage=3600, stale-while-revalidate=31532400
+product-first
+HTTP/1.1 200 OK
+x-nextjs-cache: MISS
+Cache-Control: s-maxage=120, stale-while-revalidate=31535880
+product-second
+HTTP/1.1 200 OK
+x-nextjs-cache: HIT
+Cache-Control: s-maxage=120, stale-while-revalidate=31535880

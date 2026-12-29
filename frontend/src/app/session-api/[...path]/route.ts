@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { internalHeaders } from "@/shared/api/internalHeaders";
+import { isPublicGet } from "@/shared/api/cachePolicy";
 
 const production = process.env.NODE_ENV === "production";
 const cookieName = production ? "__Host-fullfragance_session" : "fullfragance_session";
@@ -17,6 +18,7 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     return NextResponse.json({ error: "Ruta inválida." }, { status: 404 });
   }
   const endpoint = path.join("/");
+  const publicGet = isPublicGet(`/${endpoint}`, request.method);
   const mutation = !["GET", "HEAD"].includes(request.method);
   if (mutation && (request.headers.get("origin") !== new URL(request.url).origin ||
       request.headers.get("x-fullfragance-request") !== "1" ||
@@ -47,19 +49,21 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   const token = request.cookies.get(cookieName)?.value;
   const headers = internalHeaders(request.headers);
   headers.set("Content-Type", "application/json");
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (token && !publicGet) headers.set("Authorization", `Bearer ${token}`);
+  // El IP de una visita no forma parte de una respuesta pública compartida.
+  if (publicGet) headers.delete("X-Internal-Client-IP");
   const logout = endpoint === "auth/logout" && request.method === "POST";
   try {
     const upstream = await fetch(`${base.replace(/\/$/, "")}/${endpoint}${new URL(request.url).search}`, {
       method: request.method, headers, body: body as BodyInit | undefined,
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30000),
+      ...(publicGet ? {} : { cache: "no-store" as const }), redirect: "error", signal: AbortSignal.timeout(publicGet ? 4000 : 30000),
     });
     const data = upstream.status === 204 ? null : await upstream.json();
     const sessionToken = data?.token;
     if (data && typeof data === "object") delete data.token;
     const response = new NextResponse(data === null ? null : JSON.stringify(data), {
       status: upstream.status,
-      headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" },
+      headers: { "Content-Type": "application/json", "Cache-Control": publicGet && upstream.ok ? upstream.headers.get("Cache-Control") ?? "no-store" : "private, no-store" },
     });
     for (const name of ["retry-after", "ratelimit-limit", "ratelimit-remaining", "ratelimit-reset"]) {
       const value = upstream.headers.get(name);

@@ -87,5 +87,14 @@ test("hydration reuses SSR; a missing SSR response makes exactly one catalog req
   CatalogExplorer({ initialResult: null });
   effects.forEach(fn => fn());
   for (const fn of timers) await fn();
+  assert.equal(requests.length, 0, "a remount reuses the recent SSR result");
+  effects = [];
+  timers = [];
+  // Una carga de documento nueva empieza sin caché en memoria.
+  const coldCache = new Map([[source("shared/api/client.ts"), cache.get(source("shared/api/client.ts"))]]);
+  const { CatalogExplorer: ColdExplorer } = load(source("features/catalog/components/CatalogExplorer.tsx"), coldCache);
+  ColdExplorer({ initialResult: null });
+  effects.forEach(fn => fn());
+  for (const fn of timers) await fn();
   assert.deepEqual(requests, ["comparison=all&pageSize=12"]);
 });

@@ -1,10 +1,12 @@
+import { isPublicGet } from "./cachePolicy";
 import type { ApiNote, CatalogStats, Comparison, Recommendation, SyncJob, User } from "./types";
 
 // Cuando se abre la web desde otro equipo, localhost es ese equipo y no el
 // computador que ejecuta el backend. Sin variable de entorno, conservamos el
 // hostname actual y sólo cambiamos al puerto de la API.
 export function apiUrl() {
-  const configured = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+  const serverUrl = typeof window === "undefined" ? process.env.API_INTERNAL_URL || (process.env.DEV_API_PROXY_TARGET ? `${process.env.DEV_API_PROXY_TARGET}/api` : undefined) : undefined;
+  const configured = (serverUrl || process.env.NEXT_PUBLIC_API_URL)?.replace(/\/$/, "");
   // Ruta relativa (proxy de desarrollo, ver app/api-proxy): en el navegador
   // va al mismo origen; en el servidor hay que darle el host de Next.
   if (configured?.startsWith("/")) {
@@ -25,7 +27,14 @@ function hasSession() {
   return document.cookie.split("; ").includes("fullfragance_session_present=1");
 }
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers = new Headers(options.headers); headers.set("Content-Type", "application/json");
+  const publicGet = isPublicGet(path, options.method) && !new Headers(options.headers).has("Authorization");
+  const server = typeof window === "undefined";
+  const cacheOptions = !publicGet ? { cache: "no-store" as const } :
+    server && !options.cache && !options.next ? { next: { revalidate: 120 } } : {};
+  const headers = new Headers(options.headers);
+  if (publicGet) headers.delete("X-Internal-Client-IP");
+  // Un GET público sin cuerpo no necesita preflight CORS.
+  if (options.body) headers.set("Content-Type", "application/json");
   // Next never inlines non-NEXT_PUBLIC environment variables in browser code.
   // Only server execution attaches this credential, including static builds
   // and revalidation where there is no incoming visitor request.
@@ -38,7 +47,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const browserSession = typeof window !== "undefined" && options.authenticated !== false && privateEndpoint;
   if (browserSession) headers.set("x-fullfragance-request", "1");
   let response: Response;
-  try { response = await fetch(`${browserSession ? "/session-api" : apiUrl()}${path}`, { ...options, headers, ...(headers.has("X-Internal-Token") ? { redirect: "error" as const } : {}) }); } catch { throw new ApiError("No se pudo conectar con el servidor. Comprueba que el backend esté iniciado.", 0); }
+  try {
+    response = await fetch(`${browserSession ? "/session-api" : apiUrl()}${path}`, {
+      ...cacheOptions, ...options,
+      ...(!publicGet ? { cache: "no-store" as const, next: undefined } : {}),
+      signal: options.signal ?? (server && publicGet ? AbortSignal.timeout(4000) : undefined),
+      headers,
+      ...(headers.has("X-Internal-Token") ? { redirect: "error" as const } : {}),
+    });
+  } catch { throw new ApiError("No se pudo conectar con el servidor. Comprueba que el backend esté iniciado.", 0); }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new ApiError(data.error ?? "Ocurrió un error inesperado.", response.status, data.captchaRequired === true, Number(response.headers.get("retry-after") || 0));
   return data as T;
@@ -72,7 +89,7 @@ export const api = {
   adminGoogleLogin: (body: { credential: string }) => request<AdminLoginResult>("/auth/google", { method: "POST", body: JSON.stringify(body) }),
   verifyAdminTotp: (body: { pendingToken: string; code: string }) => request<AdminLoginResult>("/auth/totp", { method: "POST", body: JSON.stringify(body) }),
   failedLoginAttempts: () => request<{ attempts: FailedLoginAttempt[] }>("/auth/failed-attempts", { cache: "no-store" }).then(data => data.attempts),
-  productDupes: (id: string, init?: RequestOptions) => request<import("./types").DupeResult>(`/catalog/dupes/${encodeURIComponent(id)}`, { ...init, cache: "no-store" }),
+  productDupes: (id: string, init?: RequestOptions) => request<import("./types").DupeResult>(`/catalog/dupes/${encodeURIComponent(id)}`, init),
   adminDupes: () => request<{ relations: import("./types").DupeRelation[] }>("/dupes", { cache: "no-store" }),
   saveDupe: (entry: import("./types").DupeRelation) => request<{ relation: import("./types").DupeRelation }>(entry.id ? `/dupes/${encodeURIComponent(entry.id)}` : "/dupes", { method: entry.id ? "PUT" : "POST", body: JSON.stringify(entry) }),
   login: (body: { email: string; password: string; captchaToken?: string }) => request<{ user: User }>("/auth/login", { method: "POST", body: JSON.stringify(body) }).then(saveSession),
@@ -100,10 +117,8 @@ export const api = {
   suggest: (query: string, signal?: AbortSignal) => request<import("./types").SuggestResult>(`/catalog/suggest?q=${encodeURIComponent(query)}`, { signal, authenticated: false }),
   searchCatalog: (params: URLSearchParams, init?: RequestOptions) => request<import("./types").CatalogSearchResult>(`/catalog/search?${params.toString()}`, init),
   assistantSearch: (query: string, limit: number, signal?: AbortSignal) => request<import("./types").AssistantResult[]>(`/assistant/search?q=${encodeURIComponent(query)}&limit=${limit}`, { signal, authenticated: false }),
-  // La ficha incluye enlaces activables y precios manuales: una visita nueva
-  // debe reflejar las ediciones del administrador. El catálogo sigue cacheado
-  // en memoria del backend y la página conserva el reintento para crawlers.
-  productPrices: (productId: string, init?: RequestOptions) => request<import("./types").ProductDetailResult>(`/prices/${productId}`, { ...init, cache: "no-store" }),
+  // El detalle público se renueva cada dos minutos; las rutas admin nunca se cachean.
+  productPrices: (productId: string, init?: RequestOptions) => request<import("./types").ProductDetailResult>(`/prices/${encodeURIComponent(productId)}`, init),
   adminAffiliateLinks: () => request<{ links: import("./types").AffiliateLink[]; report: import("./types").AffiliateMatch[] }>("/affiliates/admin", { cache: "no-store" }),
   saveAffiliateLink: (link: Omit<import("./types").AffiliateLink, "id" | "priceUpdatedAt"> & { id?: string }) => request<{ link: import("./types").AffiliateLink }>(`/affiliates/admin${link.id ? `/${encodeURIComponent(link.id)}` : ""}`, { method: link.id ? "PUT" : "POST", body: JSON.stringify(link) }),
   // Ids vigentes del catálogo (sin aliases), cacheados una hora.
@@ -115,10 +130,10 @@ export const api = {
   adminMetrics: () => request<{ metrics: import("./types").AdminMetrics }>("/analytics/metrics").then(data => data.metrics),
   adminHealth: (refresh = false) => request<{ health: import("./types").AdminHealth }>(`/health/admin${refresh ? "?refresh=1" : ""}`).then(data => data.health),
   setAdRevenue: (revenue: number) => request<{ metrics: import("./types").AdminMetrics }>("/analytics/ad-revenue", { method: "PUT", body: JSON.stringify({ revenue }) }).then(data => data.metrics),
-  featuredProducts: () => request<{ products: import("./types").ApiProduct[] }>("/catalog/featured").then(data => data.products),
-  dealsOfDay: () => request<{ deals: import("./types").DealOfDay[] }>("/catalog/deals-of-day").then(data => data.deals),
-  priceDrops: () => request<{ drops: import("./types").PriceDrop[] }>("/catalog/price-drops").then(data => data.drops),
-  dealOfDay: () => request<{ deal: import("./types").ApiProduct; minPrice: number; maxPrice: number; savings: number; savingsPct: number }>("/catalog/deal-of-day"),
+  featuredProducts: () => request<{ products: import("./types").ApiProduct[] }>("/catalog/featured", { next: { revalidate: 3600 } }).then(data => data.products),
+  dealsOfDay: () => request<{ deals: import("./types").DealOfDay[] }>("/catalog/deals-of-day", { next: { revalidate: 3600 } }).then(data => data.deals),
+  priceDrops: () => request<{ drops: import("./types").PriceDrop[] }>("/catalog/price-drops", { next: { revalidate: 3600 } }).then(data => data.drops),
+  dealOfDay: () => request<{ deal: import("./types").ApiProduct; minPrice: number; maxPrice: number; savings: number; savingsPct: number }>("/catalog/deal-of-day", { next: { revalidate: 3600 } }),
   syncFalabellaPerfumes: () => request<{ job: SyncJob }>("/scrapers/falabella/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
   syncRipleyPerfumes: () => request<{ job: SyncJob }>("/scrapers/ripley/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
   syncAlishaPerfumes: () => request<{ job: SyncJob }>("/scrapers/alisha/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
@@ -136,13 +151,13 @@ export const api = {
   syncJob: (jobId: string) => request<{ job: SyncJob }>(`/scrapers/sync-jobs/${jobId}`).then(data => data.job),
   saveQuiz: (scores: Record<string, number>) => request<{ recommendations: Recommendation[] }>("/users/me/scent-quiz", { method: "POST", body: JSON.stringify({ scores }) }),
   recommendations: () => request<{ source: string; recommendations: Recommendation[] }>("/users/me/recommendations"),
-  reviews: () => request<{ reviews: import("./types").Review[] }>("/reviews", { authenticated: false, cache: "no-store" }).then(data => data.reviews),
+  reviews: () => request<{ reviews: import("./types").Review[] }>("/reviews", { authenticated: false, next: { revalidate: 3600 } }).then(data => data.reviews),
   submitReview: (body: { name: string; body: string; website: string }) => request<{ message: string }>("/reviews", { method: "POST", body: JSON.stringify(body), authenticated: false }),
   adminReviews: () => request<{ pending: import("./types").Review[]; approved: import("./types").Review[] }>("/reviews/admin"),
   approveReview: (id: string) => request<{ review: import("./types").Review }>(`/reviews/admin/${encodeURIComponent(id)}/approve`, { method: "POST", body: "{}" }),
   deleteReview: (id: string) => request<void>(`/reviews/admin/${encodeURIComponent(id)}`, { method: "DELETE", body: "{}" }),
   // Temporada festiva del sitio: la lee cualquiera, sólo el admin la cambia.
-  season: () => request<{ season: import("@/features/seasons/domain/seasons").SeasonSetting }>("/season", { authenticated: false, cache: "no-store" }).then(data => data.season),
+  season: () => request<{ season: import("@/features/seasons/domain/seasons").SeasonSetting }>("/season", { authenticated: false, next: { revalidate: 3600 } }).then(data => data.season),
   saveSeason: (body: { mode: import("@/features/seasons/domain/seasons").SeasonMode; theme: import("@/features/seasons/domain/seasons").SeasonChoice }) => request<{ season: import("@/features/seasons/domain/seasons").SeasonSetting }>("/season/admin", { method: "PUT", body: JSON.stringify(body) }).then(data => data.season),
   toggleFavorite: (productId: string) => request<{ favorites: string[] }>(`/users/me/favorites/${productId}`, { method: "POST" }),
 };

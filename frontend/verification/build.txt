@@ -1,0 +1,67 @@
+npm notice run frontend@0.1.0 build
+npm notice run next build
+▲ Next.js 16.4.5 (Turbopack)
+✓ Running next.config.ts took 28ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 361ms
+  Running TypeScript ...
+  Finished TypeScript in 1309ms ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/52) ...
+  Generating static pages using 11 workers (13/52) 
+  Generating static pages using 11 workers (26/52) 
+  Generating static pages using 11 workers (39/52) 
+✓ Generating static pages using 11 workers (52/52) in 780ms
+  Finalizing page optimization ...
+
+Route (app)                                        Revalidate  Expire
+┌ ○ /                                                      1h      1y
+├ ○ /_not-found                                            1h      1y
+├ ○ /admin                                                 1h      1y
+├ ƒ /admin/catalogo
+├ ○ /admin/dupes                                           1h      1y
+├ ○ /admin/login                                           1h      1y
+├ ○ /admin/mercado-libre                                   1h      1y
+├ ○ /admin/monitoreo                                       1h      1y
+├ ○ /admin/resenas                                         1h      1y
+├ ○ /admin/salud                                           1h      1y
+├ ○ /admin/sincronizacion                                  1h      1y
+├ ○ /admin/temporadas                                      1h      1y
+├ ƒ /api-proxy/[...path]
+├ ○ /como-comparamos                                       1h      1y
+├ ƒ /dashboard
+├ ○ /favoritos                                             1h      1y
+├ ○ /guias                                                 1h      1y
+├   /guias/[slug]
+│ ├ ● /guias/perfumes-arabes-en-chile                      1h      1y
+│ ├ ● /guias/edt-edp-parfum-diferencias                    1h      1y
+│ ├ ● /guias/como-saber-si-un-perfume-es-original          1h      1y
+│ └ ● [+13 more paths]
+├ ○ /icon.png
+├ ○ /login                                                 1h      1y
+├ ○ /ofertas                                               1h      1y
+├   /ofertas/[slug]
+│ ├ ● /ofertas/navidad                                     1h      1y
+│ ├ ● /ofertas/cyber-y-black-friday                        1h      1y
+│ ├ ● /ofertas/dia-de-la-madre                             1h      1y
+│ └ ● [+2 more paths]
+├ ○ /opengraph-image
+├ ○ /perfil                                                1h      1y
+├ ● /perfumes/[id]
+├ ○ /politica-de-datos                                     1h      1y
+├ ○ /politica-de-uso                                       1h      1y
+├ ○ /recomendaciones                                       1h      1y
+├ ○ /registro                                              1h      1y
+├ ○ /robots.txt
+├ ƒ /session-api/[...path]
+├ ○ /sitemap.xml                                           1h      1y
+├ ○ /sobre-nosotros                                        1h      1y
+├ ○ /test                                                  1h      1y
+└ ○ /twitter-image
+
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+

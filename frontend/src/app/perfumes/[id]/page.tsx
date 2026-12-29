@@ -1,8 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { headers } from "next/headers";
-import { internalHeaders } from "@/shared/api/internalHeaders";
 import { Header } from "@/shared/components/Header";
 import { Footer } from "@/shared/components/Footer";
 import { AdBanner } from "@/shared/components/AdBanner";
@@ -11,34 +9,24 @@ import { ProductDetail } from "@/features/catalog/components/ProductDetail";
 import { MIN_INDEXED_STORES } from "@/features/catalog/domain/indexing";
 import { api, ApiError, productImageUrl } from "@/shared/api/client";
 import type { ProductDetailResult } from "@/shared/api/types";
-import { safeReturnPath } from "@/shared/navigation/safeReturnPath";
 
 const SITE_URL = "https://fullfragance.cl";
 const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
 type ProductLoad = { data: ProductDetailResult | null; status: number };
 
-const CRAWLER_UA = /bot|crawl|spider|slurp|mediapartners|google-inspectiontool|lighthouse/i;
-
-async function isCrawler() {
-  return CRAWLER_UA.test((await headers()).get("user-agent") ?? "");
-}
-
 function productStoreCount(data: ProductDetailResult) {
   return data.product.matchedStores ?? new Set(data.prices.map(price => price.storeName)).size;
 }
 
-// Render (plan free) tarda 30-60 s en despertar. A un buscador le damos ese
-// margen reintentando antes de rendirnos con un 5xx; una persona no espera:
-// la ficha reintenta en el navegador.
-export const maxDuration = 60;
-const CRAWLER_RETRY_BUDGET_MS = 50_000;
-const RETRY_DELAY_MS = 4_000;
+// ISR bajo demanda: no construimos miles de fichas en cada deploy.
+export const revalidate = 120;
+export const maxDuration = 10;
+export function generateStaticParams() { return []; }
 
 async function fetchProduct(id: string): Promise<ProductLoad> {
   try {
-    const init = { headers: internalHeaders(await headers()) };
-    const [data, dupes] = await Promise.all([api.productPrices(id, init), api.productDupes(id, init).catch(() => null)]);
+    const [data, dupes] = await Promise.all([api.productPrices(id), api.productDupes(id).catch(() => null)]);
     // La descripción es texto de la tienda: no se publica ni viaja en el HTML.
     return { data: { ...data, product: { ...data.product, description: undefined }, dupes }, status: 200 };
   } catch (reason) {
@@ -47,7 +35,7 @@ async function fetchProduct(id: string): Promise<ProductLoad> {
 }
 
 // La lista de IDs vigentes permite detectar fichas retiradas y se renueva cada
-// hora. El detalle se consulta sin caché para reflejar ediciones de afiliados.
+// hora. El detalle público se renueva cada dos minutos.
 // Si no se pudo obtener la lista (cold start), no se descarta nada.
 async function currentProductIds(): Promise<Set<string> | null> {
   try {
@@ -57,22 +45,10 @@ async function currentProductIds(): Promise<Set<string> | null> {
   }
 }
 
-async function fetchWithCrawlerRetry(id: string): Promise<ProductLoad> {
-  let result = await fetchProduct(id);
-  if (result.data || result.status === 404 || !(await isCrawler())) return result;
-
-  const deadline = Date.now() + CRAWLER_RETRY_BUDGET_MS;
-  while (!result.data && result.status !== 404 && Date.now() + RETRY_DELAY_MS < deadline) {
-    await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
-    result = await fetchProduct(id);
-  }
-  return result;
-}
-
 // generateMetadata y la página comparten esta llamada: cache() la hace una
 // sola vez por request.
 const loadProduct = cache(async (id: string): Promise<ProductLoad> => {
-  const [result, ids] = await Promise.all([fetchWithCrawlerRetry(id), currentProductIds()]);
+  const [result, ids] = await Promise.all([fetchProduct(id), currentProductIds()]);
   if (result.data && ids && !ids.has(result.data.product.id)) return { data: null, status: 404 };
   return result;
 });
@@ -92,16 +68,13 @@ export async function generateMetadata({
   const { id } = await params;
   const { data, status } = await loadProduct(id);
 
-  // Backend despertando (cold start): a un buscador le respondemos con error
-  // 5xx para que vuelva más tarde. Un noindex le haría sacar la ficha del
-  // índice. Para los buscadores la metadata bloquea la respuesta, así que este
-  // throw sí cambia el código HTTP.
-  if (!data && status !== 404 && await isCrawler()) {
+  // Un fallo temporal no debe reemplazar una ficha válida en la caché ISR.
+  // Next conserva la última versión correcta y vuelve a intentar regenerarla.
+  if (!data && status !== 404) {
     throw new Error(`Backend no disponible al renderizar /perfumes/${id} (status ${status})`);
   }
 
-  // Producto inexistente, o una persona con el backend despertando: la ficha
-  // reintenta en el navegador y no se indexa.
+  // Un producto inexistente no se indexa.
   if (!data) return { title: "Detalle de perfume", robots: { index: false } };
   redirectAlias(id, data);
 
@@ -183,33 +156,17 @@ function structuredData(id: string, { product, prices, dupes }: ProductDetailRes
 
 export default async function PerfumePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ back?: string }>;
 }) {
   const { id } = await params;
-  const { back } = await searchParams;
   const { data, status } = await loadProduct(id);
   const monetizable = Boolean(data && productStoreCount(data) >= MIN_INDEXED_STORES);
 
   if (status === 404) notFound();
   if (data) redirectAlias(id, data);
-  if (!data && await isCrawler()) {
+  if (!data && status !== 404) {
     throw new Error(`Backend no disponible al renderizar /perfumes/${id} (status ${status})`);
-  }
-
-  // Enlaces antiguos con ?back= (los nuevos no lo llevan; ver catalogReturn).
-  // Validar que backHref apunte al mismo dominio (evitar open redirect)
-  let backHref: string | undefined;
-  if (back) {
-    try {
-      const decoded = decodeURIComponent(back);
-      // Solo rutas relativas del propio sitio ("//otro.com" sería otro dominio)
-      backHref = safeReturnPath(decoded, "/dashboard");
-    } catch {
-      // Si el decode falla, usar el default
-    }
   }
 
   return (
@@ -219,9 +176,8 @@ export default async function PerfumePage({
       )}
       <Header active="catalog" />
       <AdSidebarLayout left={false} right={monetizable}>
-        {/* Con datos del servidor la ficha llega completa en el HTML (SEO);
-            si el backend no respondió, el componente reintenta en el navegador. */}
-        <ProductDetail key={id} productId={id} backHref={backHref} initialResult={data} />
+        {/* La ficha completa viaja en el HTML y se conserva durante el ISR. */}
+        <ProductDetail key={id} productId={id} initialResult={data} />
       </AdSidebarLayout>
       {monetizable && (
         <section className="container" style={{ paddingTop: "18px" }} aria-label="Publicidad">

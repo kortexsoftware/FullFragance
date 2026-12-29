@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { productImageCandidates } from "@/shared/api/client";
-import type { ApiProduct } from "@/shared/api/types";
+import type { ProductPreview } from "../domain/productPreview";
 import { Icon } from "@/shared/components/Icon";
 import { useImageFallback } from "@/shared/hooks/useImageFallback";
 import styles from "@/app/home.module.css";
@@ -12,7 +12,7 @@ import styles from "@/app/home.module.css";
 const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
 export type RailItem = {
-  product: ApiProduct;
+  product: ProductPreview;
   price: number;
   oldPrice?: number;
   savingsPct?: number;

@@ -10,5 +10,11 @@ export function rememberCatalogReturn(path: string) {
 }
 
 export function readCatalogReturn(fallback: string) {
-  try { return safeReturnPath(sessionStorage.getItem(KEY), fallback); } catch { return fallback; }
+  try {
+    const back = new URLSearchParams(window.location.search).get("back");
+    if (back) {
+      try { return safeReturnPath(decodeURIComponent(back), fallback); } catch { /* Usar el filtro recordado. */ }
+    }
+    return safeReturnPath(sessionStorage.getItem(KEY), fallback);
+  } catch { return fallback; }
 }

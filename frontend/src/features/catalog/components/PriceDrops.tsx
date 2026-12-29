@@ -1,15 +1,13 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import type { PriceDrop } from "@/shared/api/types";
-import { loadPriceDrops } from "../domain/homeData";
+import { api } from "@/shared/api/client";
+import { productPreview } from "../domain/productPreview";
 import { ProductRail, type RailItem } from "./ProductRail";
 
 const VISIBLE_DROPS = 12;
 
 function toRailItem({ deal, price, refPrice, dropPct, isLowest }: PriceDrop): RailItem {
   return {
-    product: deal,
+    product: productPreview(deal),
     price,
     // El tachado es el precio habitual del perfume, no el de otra tienda.
     oldPrice: refPrice,
@@ -23,14 +21,9 @@ function toRailItem({ deal, price, refPrice, dropPct, isLowest }: PriceDrop): Ra
  * diferencia de "Ofertas de hoy" (tienda cara vs. barata el mismo día), aquí se
  * compara contra el propio historial del perfume.
  */
-export function PriceDrops() {
-  const [items, setItems] = useState<RailItem[] | null>(null);
-
-  useEffect(() => {
-    loadPriceDrops()
-      .then(drops => setItems(drops.slice(0, VISIBLE_DROPS).map(toRailItem)))
-      .catch(() => setItems([]));
-  }, []);
+export async function PriceDrops() {
+  const drops = await api.priceDrops().catch(() => []);
+  const items = drops.slice(0, VISIBLE_DROPS).map(toRailItem);
 
   // Sin historial suficiente la sección no aporta nada: se oculta.
   if (items && !items.length) return null;

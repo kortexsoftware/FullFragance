@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { GUIDES } from "@/features/guides/guides";
 import { CAMPAIGNS, campaignStatus } from "@/features/campaigns/campaigns";
 import { MIN_INDEXED_STORES } from "@/features/catalog/domain/indexing";
+import { apiUrl } from "@/shared/api/client";
 
 const SITE_URL = "https://fullfragance.cl";
 
@@ -9,13 +10,9 @@ const SITE_URL = "https://fullfragance.cl";
 // regenerar el sitemap en cada crawl de Google.
 export const revalidate = 3600;
 
-function apiUrl() {
-  return (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api").replace(/\/$/, "");
-}
-
 async function fetchProductIds(): Promise<string[]> {
   try {
-    const res = await fetch(`${apiUrl()}/catalog/ids?minStores=${MIN_INDEXED_STORES}`, { next: { revalidate } });
+    const res = await fetch(`${apiUrl()}/catalog/ids?minStores=${MIN_INDEXED_STORES}`, { next: { revalidate }, signal: AbortSignal.timeout(4000) });
     if (!res.ok) return [];
     const data = (await res.json()) as { ids: string[] };
     return data.ids;
@@ -51,8 +48,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const productIds = await fetchProductIds();
-  const productEntries: MetadataRoute.Sitemap = productIds.map((id) => ({
-    url: `${SITE_URL}/perfumes/${id}`,
+  const productEntries: MetadataRoute.Sitemap = [...new Set(productIds)].filter(id => typeof id === "string" && id.length > 0).map((id) => ({
+    url: `${SITE_URL}/perfumes/${encodeURIComponent(id)}`,
     changeFrequency: "daily",
     priority: 0.7,
   }));

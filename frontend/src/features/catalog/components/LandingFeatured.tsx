@@ -1,21 +1,15 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { bestOfferPrice, loadFeatured } from "../domain/homeData";
+import { api } from "@/shared/api/client";
+import { bestOfferPrice } from "../domain/homeData";
+import { productPreview } from "../domain/productPreview";
 import { ProductRail, type RailItem } from "./ProductRail";
 
-export function LandingFeatured() {
-  const [items, setItems] = useState<RailItem[] | null>(null);
-
-  useEffect(() => {
-    loadFeatured()
-      .then(products => setItems(products.map(product => ({
-        product,
-        price: bestOfferPrice(product),
-        stores: product.matchedStores ?? product.offers?.length,
-      }))))
-      .catch(() => setItems([]));
-  }, []);
+export async function LandingFeatured() {
+  const products = await api.featuredProducts().catch(() => []);
+  const items: RailItem[] = products.map(product => ({
+    product: productPreview(product),
+    price: bestOfferPrice(product),
+    stores: product.matchedStores ?? product.offers?.length,
+  }));
 
   return (
     <ProductRail

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { ApiError, api } from "@/shared/api/client";
 import type { Review } from "@/shared/api/types";
 import { ReviewCarousel } from "./ReviewCarousel";
@@ -16,16 +16,11 @@ type Status = { kind: "idle" | "sending" | "sent" | "error"; message?: string };
  * Reseñas del sitio: cualquiera puede dejar una con su nombre, pero sólo se
  * muestran las que un administrador aprobó en /admin/resenas.
  */
-export function Reviews() {
-  const [reviews, setReviews] = useState<Review[] | null>(null);
+export function Reviews({ reviews }: { reviews: Review[] }) {
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
   const [website, setWebsite] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-
-  useEffect(() => {
-    api.reviews().then(setReviews).catch(() => setReviews([]));
-  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,9 +64,7 @@ export function Reviews() {
         </form>
       </div>
 
-      {reviews === null ? (
-        <p className={styles.empty} role="status">Cargando reseñas…</p>
-      ) : reviews.length ? (
+      {reviews.length ? (
         // Cada reseña es una mouillette: la tira de papel con que se prueba un perfume.
         <ReviewCarousel reviews={reviews} />
       ) : (

@@ -8,6 +8,7 @@
 // Sin DEV_API_PROXY_TARGET (como en Vercel) la ruta responde 404.
 
 const FORWARDED_HEADERS = ["authorization", "content-type"];
+import { isPublicGet } from "@/shared/api/cachePolicy";
 
 async function proxy(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   if (process.env.NODE_ENV === "production") return new Response(null, { status: 404 });
@@ -15,9 +16,11 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
   if (!target) return new Response(null, { status: 404 });
 
   const { path } = await params;
+  const publicGet = isPublicGet(`/${path.join("/")}`, request.method);
   const { search } = new URL(request.url);
   const headers = new Headers();
   for (const name of FORWARDED_HEADERS) {
+    if (publicGet && name === "authorization") continue;
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
@@ -27,10 +30,11 @@ async function proxy(request: Request, { params }: { params: Promise<{ path: str
     method: request.method,
     headers,
     body: hasBody ? await request.arrayBuffer() : undefined,
-    cache: "no-store",
+    ...(publicGet ? {} : { cache: "no-store" as const }),
   });
 
   const responseHeaders = new Headers({ "content-type": upstream.headers.get("content-type") ?? "application/json" });
+  responseHeaders.set("Cache-Control", publicGet && upstream.ok ? upstream.headers.get("Cache-Control") ?? "no-store" : "private, no-store");
   for (const name of ["retry-after", "ratelimit-limit", "ratelimit-remaining", "ratelimit-reset"]) {
     const value = upstream.headers.get(name);
     if (value) responseHeaders.set(name, value);

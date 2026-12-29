@@ -11,9 +11,13 @@ import { DealOfDay } from "@/features/catalog/components/DealOfDay";
 import { PriceDrops } from "@/features/catalog/components/PriceDrops";
 import { HeroBanner } from "@/features/catalog/components/HeroBanner";
 import { Reviews } from "@/features/reviews/components/Reviews";
-import { api } from "@/shared/api/client";
+import { api, productImageCandidates } from "@/shared/api/client";
+import type { ApiProduct } from "@/shared/api/types";
+import { productPreview } from "@/features/catalog/domain/productPreview";
 import { activeCampaign } from "@/features/campaigns/campaigns";
 import styles from "./home.module.css";
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "FullFragance | Comparador de precios de perfumes en Chile",
@@ -23,6 +27,7 @@ export const metadata: Metadata = {
 };
 
 const thousands = new Intl.NumberFormat("es-CL");
+const slidePhotos = (products: ApiProduct[]) => products.filter(product => productImageCandidates(product).length).slice(0, 3).map(productPreview);
 
 // Cifras leídas del catálogo vigente; si el backend no responde (cold start),
 // la home sale con textos sin números en vez de cifras inventadas.
@@ -54,7 +59,13 @@ const popularSearches = [
 ];
 
 export default async function HomePage() {
-  const { features } = await homeData();
+  const [{ features }, deals, arabic, niche, reviews] = await Promise.all([
+    homeData(),
+    api.dealsOfDay().catch(() => []),
+    api.searchCatalog(new URLSearchParams({ segment: "arabic", pageSize: "6" }), { next: { revalidate: 3600 } }).then(data => data.items.map(item => item.product)).catch(() => []),
+    api.searchCatalog(new URLSearchParams({ segment: "niche", pageSize: "6" }), { next: { revalidate: 3600 } }).then(data => data.items.map(item => item.product)).catch(() => []),
+    api.reviews().catch(() => []),
+  ]);
   // En fechas de ofertas, el primer acceso rápido lleva a su página de temporada.
   const campaign = activeCampaign(new Date());
   const searches = campaign
@@ -65,7 +76,7 @@ export default async function HomePage() {
       <Header />
       <main>
         <div className="container">
-          <HeroBanner />
+          <HeroBanner photos={{ deals: slidePhotos(deals.map(deal => deal.deal)), arabic: slidePhotos(arabic), niche: slidePhotos(niche) }} />
           <ul className={styles.features} aria-label="Qué hace FullFragance">
             {features.map(feature => (
               <li key={feature.title}>
@@ -87,7 +98,7 @@ export default async function HomePage() {
           </aside>
         </div>
 
-        <DealOfDay />
+        <DealOfDay deals={deals} />
 
         <PriceDrops />
 
@@ -110,7 +121,7 @@ export default async function HomePage() {
 
         <LandingFeatured />
 
-        <Reviews />
+        <Reviews reviews={reviews} />
 
       </main>
       <Footer />

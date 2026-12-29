@@ -4,14 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { productImageCandidates } from "@/shared/api/client";
-import type { ApiProduct } from "@/shared/api/types";
+import type { ProductPreview } from "../domain/productPreview";
 import { BrandIcon } from "@/shared/components/BrandIcon";
 import { Icon } from "@/shared/components/Icon";
 import { useSeason } from "@/features/seasons/SeasonContext";
 import { ChristmasCountdown } from "@/features/seasons/components/ChristmasCountdown";
 import { SeasonScene } from "@/features/seasons/components/SeasonScene";
 import { BLACK_FRIDAY_TITLE, BlackFridayCopy, BlackFridayVisual, useBlackFriday } from "@/features/promo/components/BlackFridayPromo";
-import { loadDeals, loadSegment } from "../domain/homeData";
 import styles from "@/app/home.module.css";
 
 const ROTATION_MS = 6500;
@@ -29,27 +28,10 @@ const SLIDES: Slide[] = [
   { id: "niche", title: "Perfumería de nicho", text: "Xerjoff, Creed, Parfums de Marly y Mancera al mejor precio.", cta: "Ver perfumes de nicho", href: "/dashboard?segment=niche" },
 ];
 
-function useSlidePhotos() {
-  const [photos, setPhotos] = useState<Record<string, ApiProduct[]>>({});
-
-  useEffect(() => {
-    const withImage = (list: ApiProduct[]) => list.filter(product => productImageCandidates(product).length).slice(0, 3);
-    const save = (id: string) => (list: ApiProduct[]) => setPhotos(current => ({ ...current, [id]: withImage(list) }));
-    const ignore = () => undefined;
-
-    loadDeals().then(deals => deals.map(deal => deal.deal)).then(save("deals")).catch(ignore);
-    loadSegment("arabic").then(save("arabic")).catch(ignore);
-    loadSegment("niche").then(save("niche")).catch(ignore);
-  }, []);
-
-  return photos;
-}
-
-export function HeroBanner() {
+export function HeroBanner({ photos }: { photos: Record<string, ProductPreview[]> }) {
   const [selected, setSelected] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const photos = useSlidePhotos();
   const blackFriday = useBlackFriday();
   // La festividad activa (si hay) abre el carrusel con su saludo.
   const { season } = useSeason();
@@ -115,12 +97,12 @@ export function HeroBanner() {
   );
 }
 
-function SlideVisual({ products, eager }: { products: ApiProduct[]; eager: boolean }) {
+function SlideVisual({ products, eager }: { products: ProductPreview[]; eager: boolean }) {
   if (!products.length) return <div className={styles.slideVisual} aria-hidden="true"><span className={styles.slideEmblem}><BrandIcon size={150} /></span></div>;
   return <div className={styles.slideVisual} aria-hidden="true">{products.map((product, index) => <SlidePhoto key={product.id} product={product} position={index} eager={eager} />)}</div>;
 }
 
-function SlidePhoto({ product, position, eager }: { product: ApiProduct; position: number; eager: boolean }) {
+function SlidePhoto({ product, position, eager }: { product: ProductPreview; position: number; eager: boolean }) {
   const [failed, setFailed] = useState<string[]>([]);
   const image = productImageCandidates(product).find(url => !failed.includes(url));
   if (!image) return null;

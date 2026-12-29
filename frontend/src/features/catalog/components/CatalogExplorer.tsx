@@ -11,6 +11,7 @@ import type { Product } from "../domain/product";
 import { storeLabels } from "../domain/stores";
 import { isPerfumeSegment, perfumeSegments } from "../domain/segment";
 import { catalogRequest } from "../domain/catalogRequest";
+import { cachedCatalog, rememberCatalog } from "../domain/catalogCache";
 import { money } from "../domain/display";
 import { isReturningVisitor } from "../domain/watch";
 import { CatalogCard, CatalogCardSkeleton } from "./CatalogCard";
@@ -163,15 +164,18 @@ export function CatalogExplorer({
   const pending = loading || (loadedKey !== null && loadedKey !== searchKey);
 
   useEffect(() => {
-    if (hydratedKey.current === searchKey && attempt === 0) return;
+    if (hydratedKey.current === searchKey && attempt === 0) {
+      if (initialResult) rememberCatalog(searchKey, initialResult);
+      return;
+    }
     let cancelled = false;
     const controller = new AbortController();
     // Espera breve para agrupar cambios seguidos (ej. escribir un precio).
     const timeout = window.setTimeout(async () => {
       hydratedKey.current = undefined;
       try {
-        const data = await api.searchCatalog(new URLSearchParams(searchKey), { signal: controller.signal });
-        if (!cancelled) { setResult(data); setError(""); setLoadedKey(searchKey); }
+        const data = cachedCatalog(searchKey) ?? await api.searchCatalog(new URLSearchParams(searchKey), { signal: controller.signal });
+        if (!cancelled) { rememberCatalog(searchKey, data); setResult(data); setError(""); setLoadedKey(searchKey); }
       } catch (reason) {
         if (!cancelled) {
           const limited = reason instanceof ApiError && reason.status === 429;
@@ -182,9 +186,9 @@ export function CatalogExplorer({
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }, 150);
+    }, 350);
     return () => { cancelled = true; window.clearTimeout(timeout); controller.abort(); };
-  }, [searchKey, attempt]);
+  }, [searchKey, attempt, initialResult]);
 
   // ── URL ─────────────────────────────────────────────────────────────────
   const applyParams = useCallback((changes: Record<string, string | null>, mode: "replace" | "push" = "replace") => {
