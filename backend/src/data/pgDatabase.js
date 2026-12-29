@@ -229,6 +229,22 @@ async function initDatabase() {
         DROP INDEX IF EXISTS idx_price_history_product_date;
 
 
+        -- Auditoría de catálogos subidos a mano desde el panel (Ripley).
+        CREATE TABLE IF NOT EXISTS catalog_imports (
+          id UUID PRIMARY KEY,
+          source VARCHAR(100) NOT NULL,
+          user_id VARCHAR(255) NOT NULL,
+          user_email VARCHAR(255) NOT NULL,
+          file_hash CHAR(64) NOT NULL,
+          scraped_at TIMESTAMPTZ NOT NULL,
+          forced BOOLEAN NOT NULL DEFAULT FALSE,
+          counts JSONB NOT NULL,
+          status VARCHAR(20) NOT NULL,
+          error TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          finished_at TIMESTAMPTZ
+        );
+
         CREATE TABLE IF NOT EXISTS app_metadata (
           key VARCHAR(100) PRIMARY KEY,
           value TEXT NOT NULL

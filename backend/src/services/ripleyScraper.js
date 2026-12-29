@@ -62,8 +62,9 @@ const SCRAPLING_SCRIPT = path.resolve(__dirname, "../../scripts/scrapling_fetch.
 
 function resolveScraplingPython() {
   if (ripleyScraplingPython) return ripleyScraplingPython;
-  const venvPython = path.resolve(__dirname, "../../.venv/bin/python");
-  return existsSync(venvPython) ? venvPython : "python3";
+  const windows = process.platform === "win32";
+  const venvPython = path.resolve(__dirname, windows ? "../../.venv/Scripts/python.exe" : "../../.venv/bin/python");
+  return existsSync(venvPython) ? venvPython : windows ? "python" : "python3";
 }
 
 async function fetchWithScrapling(url) {

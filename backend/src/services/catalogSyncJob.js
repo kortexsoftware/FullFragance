@@ -3,7 +3,7 @@ const ownOffers = require('../data/ownOffersDatabase');
 const { replaceProducts, readCatalogSingles } = require("../data/catalogDatabase");
 const { invalidateCatalogCache, loadCatalogRows } = require("../models/catalogRepository");
 const { splitStoreProducts, mergeRows } = require("../models/catalogPrune");
-const { catalogMinStores } = require("../config/env");
+const { catalogMinStores, scraperDisabledStores = [] } = require("../config/env");
 const { scrapeDirectCatalogPage: scrapeFalabellaPage } = require("./falabellaScraper");
 const { scrapeDirectCatalogPage: scrapeRipleyPage } = require("./ripleyScraper");
 const { scrapeDirectCatalogPage: scrapeAlishaPage } = require("./alishaScraper");
@@ -52,6 +52,24 @@ const scrapers = {
   "hites-cl": scrapeHitesPage,
 };
 
+const unknownDisabled = scraperDisabledStores.filter((source) => !scrapers[source]);
+if (unknownDisabled.length) {
+  console.warn(`[catalog-sync] SCRAPER_DISABLED_STORES incluye tiendas desconocidas: ${unknownDisabled.join(", ")}`);
+}
+
+function isStoreDisabled(source) {
+  return scraperDisabledStores.includes(source);
+}
+
+function disabledStoreMessage(source) {
+  const hint = source === "ripley-cl" ? " Usa «Subir Ripley» para cargar el archivo generado en tu PC." : "";
+  return `La sincronización de ${source} está desactivada en este servidor.${hint}`;
+}
+
+function conflict(message) {
+  return Object.assign(new Error(message), { status: 409 });
+}
+
 function publicJob(job) {
   return {
     id: job.id,
@@ -81,7 +99,7 @@ async function run(job) {
   try {
     await ownOffers.startRun(job);
     for (let page = 1; page <= job.totalPages; page += 1) {
-      const result = await scrapers[job.source](page);
+      const result = await job.scrapePage(page);
       job.totalPages = result.totalPages;
       job.currentPage = page;
       job.scanned += result.scanned;
@@ -99,6 +117,7 @@ async function run(job) {
     await replaceProducts(job.source, keep, singles ? { singles } : undefined);
     job.saveDurationMs = Date.now() - saveStarted;
     invalidateCatalogCache(job.source, keep);
+    job.saved = true;
     await ownOffers.finishRun(job);
     job.status = "completed";
   } catch (error) {
@@ -112,6 +131,8 @@ async function run(job) {
     job.finishedAt = new Date().toISOString();
     console.info("[catalog-sync]", JSON.stringify(publicJob(job)));
     activeBySource.delete(job.source);
+    // El job queda en memoria: no debe retener los productos importados.
+    job.scrapePage = null;
   }
 }
 
@@ -131,13 +152,11 @@ async function withoutSingleStore(source, products) {
   }
 }
 
-function startCatalogSync(source) {
-  if (!scrapers[source]) throw new Error("Fuente de catálogo no soportada.");
-  const activeId = activeBySource.get(source);
-  if (activeId) return publicJob(jobs.get(activeId));
+function createJob(source, scrapePage) {
   const job = {
     id: randomUUID(),
     source,
+    scrapePage,
     status: "running",
     phase: "queued",
     currentPage: 0,
@@ -150,9 +169,30 @@ function startCatalogSync(source) {
   };
   jobs.set(job.id, job);
   activeBySource.set(source, job.id);
+  return job;
+}
+
+function startCatalogSync(source) {
+  if (!scrapers[source]) throw new Error("Fuente de catálogo no soportada.");
+  if (isStoreDisabled(source)) throw conflict(disabledStoreMessage(source));
+  const activeId = activeBySource.get(source);
+  if (activeId) return publicJob(jobs.get(activeId));
+  const job = createJob(source, scrapers[source]);
   pending.push(job);
   setImmediate(drainQueue);
   return publicJob(job);
+}
+
+// Guarda productos ya obtenidos fuera del servidor (archivo de Ripley) por el
+// mismo camino que una sincronización: observaciones, replaceProducts, caché y
+// aviso al frontend. No espera la cola: no consulta ninguna tienda. `saved`
+// distingue un fallo previo a guardar de uno posterior.
+async function importCatalogProducts(source, products) {
+  if (!scrapers[source]) throw new Error("Fuente de catálogo no soportada.");
+  if (activeBySource.has(source)) throw conflict("Ya hay una sincronización de esta tienda en curso. Espera a que termine.");
+  const job = createJob(source, async (page) => ({ products, page, totalPages: 1, scanned: products.length }));
+  await run(job);
+  return { ...publicJob(job), saved: Boolean(job.saved) };
 }
 
 function getCatalogSyncJob(id) {
@@ -170,4 +210,4 @@ function listLatestJobs() {
   return [...latest.values()].map(publicJob);
 }
 
-module.exports = { startCatalogSync, getCatalogSyncJob, listLatestJobs, SUPPORTED_SOURCES: Object.keys(scrapers) };
+module.exports = { startCatalogSync, importCatalogProducts, isStoreDisabled, disabledStoreMessage, withoutSingleStore, getCatalogSyncJob, listLatestJobs, SUPPORTED_SOURCES: Object.keys(scrapers) };

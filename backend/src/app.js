@@ -14,6 +14,8 @@ const { createRateLimiter, createApiRateLimiter, authKey } = require("./middlewa
 const { securityHeaders, corsOptions } = require("./middleware/security");
 const { verifyPending } = require("./services/loginSecurity");
 
+const RIPLEY_IMPORT_PATHS = new Set(["/api/scrapers/ripley/import/preview", "/api/scrapers/ripley/import/confirm"]);
+
 const app = express();
 
 app.disable("x-powered-by");
@@ -26,7 +28,10 @@ app.use(require("./middleware/cloudflare").cloudflareCache);
 app.use(securityHeaders);
 app.use(compression());
 app.use(cors(corsOptions()));
-app.use(express.json({ limit: "100kb", strict: true }));
+const smallJson = express.json({ limit: "100kb", strict: true });
+// El archivo de Ripley pesa más: esas dos rutas leen su cuerpo por su cuenta,
+// con otro límite y después de validar la sesión de administrador.
+app.use((req, res, next) => (RIPLEY_IMPORT_PATHS.has(req.path) ? next() : smallJson(req, res, next)));
 app.use(morgan("dev"));
 
 // Telegram se autentica con su propio secreto, antes del presupuesto público
