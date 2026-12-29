@@ -256,3 +256,21 @@ export type AdminHealth = {
     };
   };
 };
+
+export type RipleyImportExample = { sku: string; brand: string | null; name: string; price: number | null; previousPrice?: number | null };
+export type RipleyImportPreview = {
+  hash: string;
+  scrapedAt: string;
+  scraperVersion: string;
+  counts: { total: number; current: number; added: number; updated: number; removed: number; unmatched: number; invalid: number };
+  removedPercent: number;
+  requiresForce: boolean;
+  examples: {
+    added: RipleyImportExample[];
+    updated: RipleyImportExample[];
+    removed: RipleyImportExample[];
+    unmatched: RipleyImportExample[];
+    invalid: { row: number; sku: string | null; name: string | null; reason: string }[];
+  };
+};
+export type RipleyImportResult = { ok: true; importId: string; hash: string; forced: boolean; summary: Omit<RipleyImportPreview, "hash">; warning: string | null };

@@ -19,6 +19,10 @@ function sessionMaxAge(token: string) {
   } catch { return {}; }
 }
 
+// El archivo de Ripley que sube el admin es la única solicitud grande. Vercel
+// corta por su cuenta en 4,5 MB.
+const importEndpoints = new Set(["scrapers/ripley/import/preview", "scrapers/ripley/import/confirm"]);
+
 function clearCookies(response: NextResponse) {
   response.cookies.set(cookieName, "", { ...cookieOptions, maxAge: 0 });
   response.cookies.set("fullfragance_session_present", "", { ...cookieOptions, httpOnly: false, maxAge: 0 });
@@ -39,6 +43,11 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
       !request.headers.get("content-type")?.startsWith("application/json"))) {
     return NextResponse.json({ error: "Origen de solicitud inválido." }, { status: 403, headers: PRIVATE_CACHE_HEADERS });
   }
+  const fileImport = importEndpoints.has(endpoint) && request.method === "POST";
+  const maxBody = fileImport ? 10 * 1024 * 1024 : 100 * 1024;
+  if (fileImport && !request.cookies.get(cookieName)?.value) {
+    return NextResponse.json({ error: "No autenticado." }, { status: 401, headers: PRIVATE_CACHE_HEADERS });
+  }
   let body: Uint8Array | undefined;
   if (mutation && request.body) {
     const reader = request.body.getReader();
@@ -48,7 +57,7 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > 100 * 1024) {
+      if (size > maxBody) {
         await reader.cancel();
         return NextResponse.json({ error: "Solicitud demasiado grande." }, { status: 413, headers: PRIVATE_CACHE_HEADERS });
       }
@@ -74,7 +83,7 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   try {
     const upstream = await fetch(`${base.replace(/\/$/, "")}/${endpoint}${new URL(request.url).search}`, {
       method: request.method, headers, body: body as BodyInit | undefined,
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(publicGet ? 4000 : 30000),
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(publicGet ? 4000 : fileImport ? 60000 : 30000),
     });
     const data = upstream.status === 204 ? null : await upstream.json();
     const sessionToken = data?.token;

@@ -109,8 +109,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       if (refreshCatalog) await loadCatalog();
     } catch (error) {
       const message = error instanceof ApiError ? error.message : `Error al sincronizar ${store.name}.`;
-      patchStore(store.source, { failed: true, message });
-      log(`${store.name}: ${message}`, "error");
+      // 409: la tienda está desactivada en el servidor a propósito, no falló.
+      const disabled = error instanceof ApiError && error.status === 409;
+      patchStore(store.source, { failed: !disabled, message });
+      log(`${store.name}: ${message}`, disabled ? "info" : "error");
     } finally {
       patchStore(store.source, { running: false });
     }

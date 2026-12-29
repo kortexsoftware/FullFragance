@@ -9,3 +9,6 @@ src/data/*.sqlite-wal
 .venv/
 __pycache__/
 .neon
+
+# Archivos generados por npm run scrape:ripley
+/ripley-*.json

@@ -1,5 +1,5 @@
 const cron = require("node-cron");
-const { startCatalogSync, SUPPORTED_SOURCES } = require("./catalogSyncJob");
+const { startCatalogSync, isStoreDisabled, SUPPORTED_SOURCES } = require("./catalogSyncJob");
 const {
   scraperCronEnabled,
   scraperCronSchedule,
@@ -12,8 +12,9 @@ let lastRunAt = null;
 
 function runAllSources() {
   lastRunAt = new Date().toISOString();
-  console.log(`[scraper-cron] Iniciando sincronización de ${SUPPORTED_SOURCES.length} tiendas...`);
-  SUPPORTED_SOURCES.forEach((source, index) => {
+  const sources = SUPPORTED_SOURCES.filter((source) => !isStoreDisabled(source));
+  console.log(`[scraper-cron] Iniciando sincronización de ${sources.length} tiendas...`);
+  sources.forEach((source, index) => {
     setTimeout(() => {
       try {
         startCatalogSync(source);
@@ -35,7 +36,7 @@ function startScraperScheduler() {
     return null;
   }
   console.log(
-    `[scraper-cron] Activo: "${scraperCronSchedule}" (${scraperCronTimezone}) para ${SUPPORTED_SOURCES.length} tiendas, stagger de ${scraperCronStaggerMs}ms.`
+    `[scraper-cron] Activo: "${scraperCronSchedule}" (${scraperCronTimezone}) para ${SUPPORTED_SOURCES.filter((source) => !isStoreDisabled(source)).length} tiendas, stagger de ${scraperCronStaggerMs}ms.`
   );
   task = cron.schedule(scraperCronSchedule, runAllSources, { timezone: scraperCronTimezone });
   return task;
