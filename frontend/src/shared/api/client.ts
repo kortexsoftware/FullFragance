@@ -153,6 +153,9 @@ export const api = {
   dealOfDay: () => request<{ deal: import("./types").ApiProduct; minPrice: number; maxPrice: number; savings: number; savingsPct: number }>("/catalog/deal-of-day", { next: { revalidate: 3600 } }),
   syncFalabellaPerfumes: () => request<{ job: SyncJob }>("/scrapers/falabella/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
   syncRipleyPerfumes: () => request<{ job: SyncJob }>("/scrapers/ripley/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
+  // El cuerpo es el archivo sin tocar: el backend compara su huella entre ambos pasos.
+  previewRipleyImport: (file: string) => request<import("./types").RipleyImportPreview>("/scrapers/ripley/import/preview", { method: "POST", body: file }),
+  confirmRipleyImport: (file: string, hash: string, force: boolean) => request<import("./types").RipleyImportResult>(`/scrapers/ripley/import/confirm?hash=${encodeURIComponent(hash)}${force ? "&forzar=1" : ""}`, { method: "POST", body: file }),
   syncAlishaPerfumes: () => request<{ job: SyncJob }>("/scrapers/alisha/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
   syncSilkPerfumes: () => request<{ job: SyncJob }>("/scrapers/silk/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
   syncElitePerfumes: () => request<{ job: SyncJob }>("/scrapers/elite/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
