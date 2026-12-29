@@ -46,7 +46,29 @@ export function singleStoreHref(filters: SingleStoreFilters, page = 1) {
   return query ? `${SINGLE_STORE_PATH}?${query}` : SINGLE_STORE_PATH;
 }
 
+/** Dirección tras cambiar algún filtro de la URL actual; vuelve a la primera página. */
+export function changedHref(search: string, changes: Partial<SingleStoreFilters>, page = 1) {
+  return singleStoreHref({ ...readFilters(new URLSearchParams(search)), ...changes }, page);
+}
+
 /** Une las páginas sin repetir: el catálogo pudo cambiar entre una y otra. */
 export function mergeItems(pages: SingleStorePage[]): SingleStoreItem[] {
   return [...new Map(pages.flatMap(page => page.items).map(item => [item.product.id, item])).values()];
+}
+
+/**
+ * Completa las páginas de una consulta hasta la pedida: sólo pide las que
+ * faltan y nunca más de las que existen.
+ */
+export async function loadPages(
+  filters: SingleStoreFilters,
+  wanted: number,
+  known: SingleStorePage[],
+  fetchPage: (query: string) => Promise<SingleStorePage>,
+) {
+  const pages = known.length ? [...known] : [await fetchPage(singleStoreQuery(filters))];
+  const missing = Math.min(wanted, pages[0].totalPages) - pages.length;
+  const next = pages.length + 1;
+  pages.push(...await Promise.all(Array.from({ length: Math.max(0, missing) }, (_, index) => fetchPage(singleStoreQuery(filters, next + index)))));
+  return pages;
 }

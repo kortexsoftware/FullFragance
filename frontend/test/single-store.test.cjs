@@ -2,11 +2,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const Module = require("node:module");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const load = require("./load-source.cjs");
 const source = file => path.resolve(__dirname, "../src", file);
-const { readFilters, readPage, singleStoreQuery, singleStoreHref, mergeItems } = load(source("features/single-store/domain/singleStore.ts"));
+const { readFilters, readPage, singleStoreQuery, singleStoreHref, mergeItems, loadPages, changedHref } = load(source("features/single-store/domain/singleStore.ts"));
 const { SingleStoreList } = load(source("features/single-store/components/SingleStoreExplorer.tsx"));
 
 const item = (id, overrides = {}) => ({
@@ -26,6 +27,13 @@ test("la URL se normaliza y la consulta omite los valores por defecto", () => {
   for (const [value, expected] of [["", 1], ["0", 1], ["-1", 1], ["2.5", 1], ["x", 1], ["3", 3], ["99", 10]]) {
     assert.equal(readPage(new URLSearchParams({ page: value })), expected, value);
   }
+});
+
+test("dos cambios de filtro seguidos se suman y vuelven a la primera página", () => {
+  const first = changedHref("?page=3", { segment: "designer" });
+  assert.equal(first, "/solo-en-una-tienda?segment=designer");
+  assert.equal(changedHref(new URL(first, "https://x.test").search, { store: "Falabella" }), "/solo-en-una-tienda?segment=designer&store=Falabella");
+  assert.equal(changedHref("?segment=designer&sort=price", {}, 2), "/solo-en-una-tienda?segment=designer&sort=price&page=2");
 });
 
 test("al unir páginas no se repite un perfume", () => {
@@ -76,4 +84,69 @@ test("sólo la página base se indexa: va en el sitemap y los filtros quedan fue
   const noindex = headers.filter(rule => rule.source === "/solo-en-una-tienda");
   assert.deepEqual(noindex.map(rule => rule.has[0].key), ["segment", "store", "sort", "page"]);
   assert.ok(noindex.every(rule => rule.headers[0].key === "X-Robots-Tag" && /noindex/.test(rule.headers[0].value)));
+});
+
+test("cada filtro y cada \"Cargar más\" consulta sólo el endpoint, y sólo lo que falta", async () => {
+  const queries = [];
+  const fetchPage = async query => {
+    queries.push(query);
+    const number = Number(new URLSearchParams(query).get("page") ?? 1);
+    return page([item(`p${number}`)], { page: number, totalPages: 3 });
+  };
+  const filters = readFilters(new URLSearchParams("segment=arabic&sort=price"));
+  const first = await loadPages(filters, 1, [], fetchPage);
+  assert.deepEqual(queries.splice(0), ["segment=arabic&sort=price"]);
+  const second = await loadPages(filters, 2, first, fetchPage);
+  assert.deepEqual(queries.splice(0), ["segment=arabic&sort=price&page=2"]);
+  assert.deepEqual(mergeItems(second).map(entry => entry.product.id), ["p1", "p2"]);
+  // Entrar con ?page=9 a una lista de tres páginas no pide las que no existen.
+  assert.equal((await loadPages(filters, 9, [], fetchPage)).length, 3);
+  assert.deepEqual(queries, ["segment=arabic&sort=price", "segment=arabic&sort=price&page=2", "segment=arabic&sort=price&page=3"]);
+  await assert.rejects(loadPages(filters, 1, [], async () => { throw new Error("sin red"); }));
+});
+
+test("al entrar con filtros en la URL no se muestra la lista sin filtrar", () => {
+  const initial = page([item("precargado")]);
+  for (const query of ["segment=niche", "store=Paris", "sort=price"]) {
+    const html = render(initial, query);
+    assert.doesNotMatch(html, /precargado|Mostrando/, query);
+    assert.match(html, /Buscando perfumes/, query);
+  }
+  assert.match(render(initial, "page=2"), /precargado/);
+});
+
+test("el HTML estático se oculta antes de pintar sólo si la URL trae filtros", t => {
+  // En el build, leer la URL deja la frontera de Suspense en su fallback.
+  const original = Module._load;
+  t.mock.method(Module, "_load", function (name, ...args) {
+    return name === "next/navigation" ? { useSearchParams: () => { throw new Error("bailout"); } } : original.call(this, name, ...args);
+  });
+  const { SingleStoreExplorer } = load(source("features/single-store/components/SingleStoreExplorer.tsx"));
+  const html = renderToStaticMarkup(React.createElement(SingleStoreExplorer, { initial: page([item("precargado")]) }));
+  const script = html.match(/<script>(.*?)<\/script>/)[1];
+  assert.ok(html.indexOf("<script>") < html.indexOf("precargado"));
+  const hides = search => {
+    let hidden = false;
+    new Function("location", "document", script)({ search }, { documentElement: { setAttribute: () => { hidden = true; } } });
+    return hidden;
+  };
+  assert.equal(hides("?segment=niche"), true);
+  assert.equal(hides("?utm_source=x&store=Paris"), true);
+  for (const search of ["", "?page=2", "?utm_source=x", "?segment="]) assert.equal(hides(search), false, search);
+});
+
+test("el backend cuenta las tiendas con la misma regla que la ficha", () => {
+  const backend = require("../../backend/src/models/storeCount.js").countStores;
+  const { countStores, mercadoLibreLinks } = load(source("features/catalog/domain/stores.ts"));
+  const { offersByStore } = load(source("features/catalog/components/ProductDetail.tsx"));
+  const price = (storeId, value = 1000, available = true) => ({ storeId, storeName: storeId, price: value, available });
+  const link = (id, manualPrice = null) => ({ id, productId: "a", active: true, manualPrice, affiliateUrl: "https://meli.la/a" });
+  for (const [prices, links, expected] of [
+    [[], [], 0], [[price("silk")], [], 1], [[price("silk"), price("silk", 900)], [], 1],
+    [[price("silk"), price("paris", 900, false)], [], 2], [[price("silk")], [link("1")], 2],
+    [[], [link("1")], 1], [[], [link("1", 9990), link("2")], 1], [[price("silk")], [link("1"), link("2")], 2],
+  ]) {
+    assert.equal(countStores(offersByStore(prices), mercadoLibreLinks(links)), expected);
+    assert.equal(backend(prices, links), expected);
+  }
 });

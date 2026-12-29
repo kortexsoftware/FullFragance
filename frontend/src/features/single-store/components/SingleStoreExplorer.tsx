@@ -9,21 +9,32 @@ import { CatalogCard, CatalogCardSkeleton } from "@/features/catalog/components/
 import { perfumeSegments } from "@/features/catalog/domain/segment";
 import catalog from "@/features/catalog/components/catalogV2.module.css";
 import {
-  mergeItems, readFilters, readPage, singleStoreHref, singleStoreQuery, SORT_LABELS,
+  changedHref, loadPages, mergeItems, readFilters, readPage, singleStoreHref, singleStoreQuery, SORT_LABELS,
   type SingleStoreFilters, type SingleStoreSort,
 } from "../domain/singleStore";
 import styles from "./SingleStoreExplorer.module.css";
 
 type Loaded = { key: string; pages: SingleStorePage[] };
 const NO_FILTERS = new URLSearchParams();
+// El HTML es el mismo para toda URL: si trae filtros, se oculta la lista sin
+// filtrar antes de pintarla. (?page= sí parte por esa misma lista.)
+const HIDE_UNFILTERED = 'if(/[?&](segment|store|sort)=[^&]/.test(location.search))document.documentElement.setAttribute("data-single-store-filtered","")';
 
 /**
- * La página es estática (ISR) con la primera lista sin filtros. Los filtros de
- * la URL se leen en el navegador, que pide sólo las páginas que faltan.
+ * La página es estática (ISR) con la primera lista sin filtros. Los filtros
+ * viven en la URL y se leen en el navegador: cambiarlos no vuelve a pedir la
+ * página al servidor, sólo consulta el endpoint cacheado del catálogo.
  */
 export function SingleStoreExplorer({ initial }: { initial: SingleStorePage | null }) {
+  const fallback = (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: HIDE_UNFILTERED }} />
+      <p className={styles.searching}>Buscando perfumes…</p>
+      <div className={styles.unfiltered}><SingleStoreList params={NO_FILTERS} initial={initial} /></div>
+    </>
+  );
   return (
-    <Suspense fallback={<SingleStoreList params={NO_FILTERS} initial={initial} />}>
+    <Suspense fallback={fallback}>
       <SingleStoreFromUrl initial={initial} />
     </Suspense>
   );
@@ -37,7 +48,7 @@ export function SingleStoreList({ params, initial }: { params: Pick<URLSearchPar
   const filters = readFilters(params);
   const wanted = readPage(params);
   const key = singleStoreQuery(filters);
-  const [loaded, setLoaded] = useState<Loaded | null>(initial ? { key: "", pages: [initial] } : null);
+  const [loaded, setLoaded] = useState<Loaded | null>(initial && !key ? { key, pages: [initial] } : null);
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -51,15 +62,13 @@ export function SingleStoreList({ params, initial }: { params: Pick<URLSearchPar
     if (done) return;
     const controller = new AbortController();
     const base = readFilters(new URLSearchParams(key));
-    const load = (page: number) => api.singleStore(singleStoreQuery(base, page), { signal: controller.signal });
-    (async () => {
-      const pages = current ? [...current] : [await load(1)];
-      const last = Math.min(wanted, pages[0].totalPages);
-      pages.push(...await Promise.all(Array.from({ length: last - pages.length }, (_, index) => load(pages.length + index + 1))));
-      if (!controller.signal.aborted) { setLoaded({ key, pages }); setFailed(null); }
-    })().catch(() => { if (!controller.signal.aborted) setFailed(request); });
+    // Al quitar los filtros sirve la lista que ya vino con la página.
+    const known = current ?? (initial && !key ? [initial] : []);
+    loadPages(base, wanted, known, query => api.singleStore(query, { signal: controller.signal }))
+      .then(pages => { if (!controller.signal.aborted) { setLoaded({ key, pages }); setFailed(null); } })
+      .catch(() => { if (!controller.signal.aborted) setFailed(request); });
     return () => controller.abort();
-  }, [done, current, key, wanted, request, attempt]);
+  }, [done, current, initial, key, wanted, request, attempt]);
 
   // Mientras llega un filtro nuevo se ve la lista anterior, atenuada.
   const shown = current ?? loaded?.pages ?? null;
@@ -72,8 +81,10 @@ export function SingleStoreList({ params, initial }: { params: Pick<URLSearchPar
   const filtered = Boolean(filters.segment || filters.store);
 
   // La API nativa del historial se integra con useSearchParams sin pedir la página de nuevo.
-  const go = (next: SingleStoreFilters, page = 1) => window.history.replaceState(null, "", singleStoreHref(next, page));
-  const change = (changes: Partial<SingleStoreFilters>) => go({ ...filters, ...changes });
+  // Se parte de la URL y no de `filters`: tras dos cambios seguidos, este render
+  // aún no conoce el primero y lo perdería.
+  const change = (changes: Partial<SingleStoreFilters>, page = 1) =>
+    window.history.replaceState(null, "", changedHref(window.location.search, changes, page));
   const retry = () => { setFailed(null); setAttempt(value => value + 1); };
 
   return (
@@ -137,7 +148,7 @@ export function SingleStoreList({ params, initial }: { params: Pick<URLSearchPar
       )}
       {hasMore && !error && (
         <div className={styles.more}>
-          <button type="button" className={catalog.secondaryButton} aria-disabled={pending} onClick={() => { if (!pending) go(filters, current!.length + 1); }}>
+          <button type="button" className={catalog.secondaryButton} aria-disabled={pending} onClick={() => { if (!pending) change({}, current!.length + 1); }}>
             {pending ? "Cargando…" : "Cargar más"}
           </button>
         </div>

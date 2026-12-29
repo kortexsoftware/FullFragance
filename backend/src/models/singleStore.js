@@ -4,6 +4,7 @@ const { listFirstPriceDates } = require("../data/catalogDatabase");
 const { SOURCE_STORES } = require("./priceService");
 const { PERFUME_SEGMENTS } = require("./perfumeSegments");
 const affiliateRepository = require("./affiliateRepository");
+const { countStores } = require("./storeCount");
 const { singleStoreCache } = require("./priceCaches");
 
 const PAGE_SIZE = 24;
@@ -26,14 +27,12 @@ function parseSingleStoreParams(query = {}) {
   };
 }
 
-// Mismo conteo que la ficha (countStores en el frontend): tiendas distintas con
-// precio, más una si hay algún enlace vigente de Mercado Libre. Devuelve el
-// nombre de la única tienda, o null si hay otra cantidad o no tiene stock.
-function onlyStoreOf(prices, hasMercadoLibre) {
-  const stores = new Set(prices.map((price) => price.storeName));
-  if (stores.size + (hasMercadoLibre ? 1 : 0) !== 1) return null;
-  if (hasMercadoLibre) return MERCADO_LIBRE;
-  const [store] = stores;
+// Nombre de la única tienda del perfume, o null si está en otra cantidad de
+// tiendas o si la que lo vende no tiene stock.
+function onlyStoreOf(prices, meliLinks) {
+  if (countStores(prices, meliLinks) !== 1) return null;
+  if (meliLinks.length) return MERCADO_LIBRE;
+  const store = prices[0].storeName;
   // Los productos de muestra ("Precio referencial") no son de una tienda.
   return STORE_NAMES.has(store) && prices.some((price) => price.available) ? store : null;
 }
@@ -45,8 +44,8 @@ async function loadSingles() {
   const [index, links] = await Promise.all([getSearchIndex(), affiliateRepository.activeByProduct()]);
   return index.flatMap(({ item, segment }) => {
     const { product, prices } = item;
-    const hasLink = links.has(product.id) || (product.aliases || []).some((id) => links.has(id));
-    const store = onlyStoreOf(prices, hasLink);
+    const meliLinks = [...new Set([product.id, ...(product.aliases || [])])].flatMap((id) => links.get(id) || []);
+    const store = onlyStoreOf(prices, meliLinks);
     // matchedStores cuenta también ofertas sin precio; aquí debe decir 1.
     return store ? [{ item: { ...item, product: { ...product, matchedStores: 1 }, onlyStore: store }, segment, store }] : [];
   });

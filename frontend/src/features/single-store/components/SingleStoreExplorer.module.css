@@ -1,6 +1,11 @@
 /* Usa los chips, selectores, tarjetas y grilla del catálogo (catalogV2). */
 .explorer { padding-bottom: 64px; }
 
+/* URL con filtros, antes de cargar el JS: no mostrar la lista sin filtrar. */
+.searching { display: none; color: var(--on-surface-muted); }
+:global(html[data-single-store-filtered]) .searching { display: block; }
+:global(html[data-single-store-filtered]) .unfiltered { visibility: hidden; }
+
 .filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .selects { display: flex; flex-wrap: wrap; gap: 12px 20px; }
