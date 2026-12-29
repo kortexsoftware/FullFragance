@@ -52,6 +52,9 @@ test("API caches public server data and always isolates authenticated data", asy
   await api.reviews();
   await api.me();
   await api.productPrices("a", { headers: { Authorization: "Bearer test" }, next: { revalidate: 3600 } });
+  await api.productPrices("a", { headers: { Cookie: "preview=1" }, next: { revalidate: 3600 } });
+  await api.productDupes("a");
+  await api.searchCatalog(new URLSearchParams({ segment: "niche" }), { next: { revalidate: 3600, tags: ["home"] } });
   assert.equal(calls[0].next.revalidate, 120);
   assert.equal(calls[1].next.revalidate, 3600);
   assert.equal(calls[2].next.revalidate, 3600);
@@ -60,6 +63,13 @@ test("API caches public server data and always isolates authenticated data", asy
   assert.equal(calls[0].headers.has("X-Internal-Client-IP"), false, "visitors share the same public cache key");
   assert.equal(calls[4].cache, "no-store");
   assert.equal(calls[4].next, undefined);
+  assert.equal(calls[5].cache, "no-store");
+  assert.equal(calls[5].next, undefined);
+  assert.deepEqual(calls[0].next.tags, ["catalog", "perfume:a"]);
+  assert.deepEqual(calls[1].next.tags, ["catalog", "home"]);
+  assert.deepEqual(calls[2].next.tags, ["reviews", "home"]);
+  assert.deepEqual(calls[6].next.tags, ["catalog", "perfume:a"]);
+  assert.deepEqual(calls[7].next.tags, ["catalog", "home"]);
   assert.equal(calls[0].headers.has("Content-Type"), false, "GET avoids unnecessary CORS preflight");
 });
 

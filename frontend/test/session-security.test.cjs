@@ -36,16 +36,27 @@ test("login stores token in secure HttpOnly cookie, never in JSON", async t => {
   assert.equal(response.headers.get("cache-control"), "private, no-store");
 });
 
-test("public GET forwards cache headers without forwarding the admin cookie", async t => {
+test("anonymous public GET forwards explicit cache headers without Set-Cookie", async t => {
   t.mock.method(global, "fetch", async (url, options) => {
     assert.equal(options.headers.has("authorization"), false);
     assert.equal(options.headers.has("X-Internal-Client-IP"), false);
-    assert.notEqual(options.cache, "no-store");
+    assert.equal(options.cache, "no-store", "upstream cache eligibility is not known before the response");
     return Response.json({ products: [] }, { headers: { "Cache-Control": "public, max-age=120, s-maxage=300" } });
   });
-  const response = await route.GET(request("catalog/featured", { headers: { cookie: "__Host-fullfragance_session=admin-token" } }), context("catalog/featured"));
+  const response = await route.GET(request("catalog/featured"), context("catalog/featured"));
   assert.equal(response.headers.get("cache-control"), "public, max-age=120, s-maxage=300");
   assert.equal(response.headers.has("set-cookie"), false);
+  assert.match(response.headers.get("vary"), /Cookie/);
+  assert.match(response.headers.get("vary"), /Authorization/);
+});
+
+test("a public route with an admin session is never shared", async t => {
+  t.mock.method(global, "fetch", async (url, options) => {
+    assert.equal(options.headers.get("authorization"), "Bearer admin-token");
+    return Response.json({ products: [] }, { headers: { "Cache-Control": "public, max-age=120" } });
+  });
+  const response = await route.GET(request("catalog/featured", { headers: { cookie: "__Host-fullfragance_session=admin-token" } }), context("catalog/featured"));
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
 });
 
 test("pending admin login sets no session cookie; TOTP completion sets HttpOnly cookie and returns recovery codes", async t => {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { internalHeaders } from "@/shared/api/internalHeaders";
-import { isPublicGet } from "@/shared/api/cachePolicy";
+import { isPublicGet, PRIVATE_CACHE_HEADERS, proxyCacheControl, proxyVary } from "@/shared/api/cachePolicy";
 
 const production = process.env.NODE_ENV === "production";
 const cookieName = production ? "__Host-fullfragance_session" : "fullfragance_session";
@@ -15,15 +15,16 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   const { path } = await params;
   if (!path.length || path.some(part => !/^[a-zA-Z0-9_-]+$/.test(part)) ||
       !["auth", "users", "scrapers", "analytics", "catalog", "prices", "products", "reviews", "season", "health", "affiliates", "dupes"].includes(path[0])) {
-    return NextResponse.json({ error: "Ruta inválida." }, { status: 404 });
+    return NextResponse.json({ error: "Ruta inválida." }, { status: 404, headers: PRIVATE_CACHE_HEADERS });
   }
   const endpoint = path.join("/");
-  const publicGet = isPublicGet(`/${endpoint}`, request.method);
+  const publicPath = `/${endpoint}${new URL(request.url).search}`;
+  const publicGet = isPublicGet(publicPath, request.method, request.headers);
   const mutation = !["GET", "HEAD"].includes(request.method);
   if (mutation && (request.headers.get("origin") !== new URL(request.url).origin ||
       request.headers.get("x-fullfragance-request") !== "1" ||
       !request.headers.get("content-type")?.startsWith("application/json"))) {
-    return NextResponse.json({ error: "Origen de solicitud inválido." }, { status: 403 });
+    return NextResponse.json({ error: "Origen de solicitud inválido." }, { status: 403, headers: PRIVATE_CACHE_HEADERS });
   }
   let body: Uint8Array | undefined;
   if (mutation && request.body) {
@@ -36,7 +37,7 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
       size += value.length;
       if (size > 100 * 1024) {
         await reader.cancel();
-        return NextResponse.json({ error: "Solicitud demasiado grande." }, { status: 413 });
+        return NextResponse.json({ error: "Solicitud demasiado grande." }, { status: 413, headers: PRIVATE_CACHE_HEADERS });
       }
       chunks.push(value);
     }
@@ -45,7 +46,7 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   const configured = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL;
   const base = configured?.startsWith("http") ? configured :
     !production ? `${process.env.DEV_API_PROXY_TARGET || "http://localhost:3000"}/api` : null;
-  if (!base) return NextResponse.json({ error: "API no configurada." }, { status: 503 });
+  if (!base) return NextResponse.json({ error: "API no configurada." }, { status: 503, headers: PRIVATE_CACHE_HEADERS });
   const token = request.cookies.get(cookieName)?.value;
   const headers = internalHeaders(request.headers);
   headers.set("Content-Type", "application/json");
@@ -56,14 +57,14 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   try {
     const upstream = await fetch(`${base.replace(/\/$/, "")}/${endpoint}${new URL(request.url).search}`, {
       method: request.method, headers, body: body as BodyInit | undefined,
-      ...(publicGet ? {} : { cache: "no-store" as const }), redirect: "error", signal: AbortSignal.timeout(publicGet ? 4000 : 30000),
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(publicGet ? 4000 : 30000),
     });
     const data = upstream.status === 204 ? null : await upstream.json();
     const sessionToken = data?.token;
     if (data && typeof data === "object") delete data.token;
     const response = new NextResponse(data === null ? null : JSON.stringify(data), {
       status: upstream.status,
-      headers: { "Content-Type": "application/json", "Cache-Control": publicGet && upstream.ok ? upstream.headers.get("Cache-Control") ?? "no-store" : "private, no-store" },
+      headers: { "Content-Type": "application/json", "Cache-Control": proxyCacheControl(publicPath, request.method, request.headers, upstream), Vary: proxyVary(upstream) },
     });
     for (const name of ["retry-after", "ratelimit-limit", "ratelimit-remaining", "ratelimit-reset"]) {
       const value = upstream.headers.get(name);
@@ -79,7 +80,7 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
         (endpoint === "auth/me" && upstream.status === 401)) clearCookies(response);
     return response;
   } catch {
-    const response = NextResponse.json({ error: "No se pudo conectar con el servidor." }, { status: 502 });
+    const response = NextResponse.json({ error: "No se pudo conectar con el servidor." }, { status: 502, headers: PRIVATE_CACHE_HEADERS });
     response.headers.set("Cache-Control", "private, no-store");
     if (logout) clearCookies(response);
     return response;

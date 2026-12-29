@@ -1,4 +1,4 @@
-import { isPublicGet } from "./cachePolicy";
+import { isPublicGet, publicCacheTags } from "./cachePolicy";
 import type { ApiNote, CatalogStats, Comparison, Recommendation, SyncJob, User } from "./types";
 
 // Cuando se abre la web desde otro equipo, localhost es ese equipo y no el
@@ -27,10 +27,14 @@ function hasSession() {
   return document.cookie.split("; ").includes("fullfragance_session_present=1");
 }
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const publicGet = isPublicGet(path, options.method) && !new Headers(options.headers).has("Authorization");
+  const publicGet = isPublicGet(path, options.method, new Headers(options.headers));
   const server = typeof window === "undefined";
-  const cacheOptions = !publicGet ? { cache: "no-store" as const } :
-    server && !options.cache && !options.next ? { next: { revalidate: 120 } } : {};
+  const cacheOptions = !publicGet || options.cache === "no-store" ? { cache: "no-store" as const, next: undefined } :
+    server ? { next: {
+      ...(!options.cache && !options.next ? { revalidate: 120 } : {}),
+      ...options.next,
+      tags: [...new Set([...publicCacheTags(path), ...(options.next?.tags ?? [])])],
+    } } : {};
   const headers = new Headers(options.headers);
   if (publicGet) headers.delete("X-Internal-Client-IP");
   // Un GET público sin cuerpo no necesita preflight CORS.
@@ -49,8 +53,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   let response: Response;
   try {
     response = await fetch(`${browserSession ? "/session-api" : apiUrl()}${path}`, {
-      ...cacheOptions, ...options,
-      ...(!publicGet ? { cache: "no-store" as const, next: undefined } : {}),
+      ...options, ...cacheOptions,
       signal: options.signal ?? (server && publicGet ? AbortSignal.timeout(4000) : undefined),
       headers,
       ...(headers.has("X-Internal-Token") ? { redirect: "error" as const } : {}),

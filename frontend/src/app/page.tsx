@@ -62,8 +62,8 @@ export default async function HomePage() {
   const [{ features }, deals, arabic, niche, reviews] = await Promise.all([
     homeData(),
     api.dealsOfDay().catch(() => []),
-    api.searchCatalog(new URLSearchParams({ segment: "arabic", pageSize: "6" }), { next: { revalidate: 3600 } }).then(data => data.items.map(item => item.product)).catch(() => []),
-    api.searchCatalog(new URLSearchParams({ segment: "niche", pageSize: "6" }), { next: { revalidate: 3600 } }).then(data => data.items.map(item => item.product)).catch(() => []),
+    api.searchCatalog(new URLSearchParams({ segment: "arabic", pageSize: "6" }), { next: { revalidate: 3600, tags: ["home"] } }).then(data => data.items.map(item => item.product)).catch(() => []),
+    api.searchCatalog(new URLSearchParams({ segment: "niche", pageSize: "6" }), { next: { revalidate: 3600, tags: ["home"] } }).then(data => data.items.map(item => item.product)).catch(() => []),
     api.reviews().catch(() => []),
   ]);
   // En fechas de ofertas, el primer acceso rápido lleva a su página de temporada.

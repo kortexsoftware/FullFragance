@@ -1,0 +1,25 @@
+Se corrigieron los tres puntos de la revisión en la misma rama, sin push ni PR.
+
+1. Invalidación: `frontend/src/shared/api/client.ts:32` combina los tags de cada endpoint con los del llamador. `frontend/src/shared/api/cachePolicy.ts:30` asigna home y catalog a los bloques del inicio, reviews y home a reseñas, y catalog más `perfume:<id>` a precios y alternativas de cada ficha. Las búsquedas de fotos del inicio también añaden home (`frontend/src/app/page.tsx:65`) y el sitemap añade catalog. `frontend/src/app/api/revalidate/route.ts:7` recibe POST con `{ "tags": ["home", "catalog", "reviews", "perfume:falabella-80060231"] }` y compara `x-revalidate-secret` con `REVALIDATE_SECRET`, sólo del servidor, mediante timingSafeEqual. Sin variable responde 503, con secreto ausente o incorrecto 401, y con JSON o tags inválidos 400, sin invalidar nada. El contrato admite entre 1 y 128 tags de las familias indicadas, de hasta 256 caracteres; elimina duplicados. El éxito responde 200 con `{ "revalidated": true, "tags": [...] }` e invalida con `revalidateTag(tag, { expire: 0 })`, de modo que la siguiente lectura espere datos nuevos. Todas las respuestas del webhook son no-store.
+
+2. Proxies: `frontend/src/shared/api/cachePolicy.ts:2` excluye cualquier petición con Cookie o Authorization. `:18` exige además ruta permitida, GET/HEAD, respuesta correcta y Cache-Control public explícito; rechaza directivas private/no-store/no-cache y respuestas que intenten establecer cookies. Los dos proxies consultan el upstream con no-store porque aún no conocen su política; sólo después deciden si la respuesta entregada al navegador/CDN se puede cachear. Con cualquier incumplimiento responden private, no-store. `frontend/src/app/session-api/[...path]/route.ts:67` y `frontend/src/app/api-proxy/[...path]/route.ts:43` agregan Vary: Cookie, Authorization y conservan los valores Vary del upstream. Nunca reenvían Set-Cookie en respuestas cacheadas. Las respuestas de error también son privadas y varían por credenciales. Una sesión administrativa que consulte una ruta pública conserva su autorización hacia el backend y nunca recibe una respuesta compartida.
+
+3. Analítica: `frontend/src/shared/analytics/pageViews.ts:13` registra la visita en memoria y sessionStorage sólo cuando sendBeacon devuelve true o el respaldo fetch recibe un resultado HTTP correcto. Los errores de red y HTTP permiten reintentar. Un conjunto separado de envíos pendientes evita duplicados simultáneos y se limpia tanto en éxito como en error. El true de Beacon confirma que el navegador aceptó el envío; la API no expone confirmación HTTP posterior.
+
+Resultados:
+
+- 119 pruebas aprobadas, cero fallos. Cubren tags, validación y autorización del webhook, ausencia de secreto, invalidación inmediata, Cookie/Authorization, directivas de caché, Set-Cookie, Vary, errores de red y reintentos de analítica. Comando: `NODE_PATH=/tmp/fullfragance-test-deps/node_modules npm test`, desde frontend; la ruta temporal sólo aporta pg y dotenv a la prueba existente que importa el modelo backend, sin modificar ese directorio del repositorio.
+- Build de producción aprobado con `NEXT_PUBLIC_API_URL=https://fullfragance-backend.onrender.com/api npm run build`.
+- Lint de todos los archivos de código nuevos y modificados: aprobado, cero errores. Lint global ejecutado: sigue fallando únicamente por el error previo `react-hooks/set-state-in-effect` en `frontend/src/features/admin/components/MonitoringSection.tsx:41`, que no se modificó.
+- Integración real con next start y un secreto efímero generado en memoria, nunca impreso: ficha MISS → HIT; webhook sin secreto 401 y ficha todavía HIT; webhook autorizado 200 y ficha MISS → HIT. Inicio HIT; invalidación home 200 y luego MISS → HIT. La prueba terminó su servidor local. El registro demuestra la invalidación de la caché completa de página, además de las llamadas mock a revalidateTag.
+- `git diff --check` aprobado. No se modificaron backend, estilos ni capturas.
+
+Registros:
+
+- [Pruebas](/home/beeinx/orca/workspaces/FullFragance/optimizar-frontend/frontend/verification/review-tests.txt)
+- [Build](/home/beeinx/orca/workspaces/FullFragance/optimizar-frontend/frontend/verification/review-build.txt)
+- [Lint global](/home/beeinx/orca/workspaces/FullFragance/optimizar-frontend/frontend/verification/review-lint.txt)
+- [Lint de cambios](/home/beeinx/orca/workspaces/FullFragance/optimizar-frontend/frontend/verification/review-changed-lint.txt)
+- [Invalidación real de ISR](/home/beeinx/orca/workspaces/FullFragance/optimizar-frontend/frontend/verification/revalidation-integration.json)
+
+Antes de activar el callback en producción hay que configurar REVALIDATE_SECRET en el servidor frontend y el mismo valor en el llamador backend, sin usar una variable NEXT_PUBLIC. El backend debe enviar los tags afectados después de guardar cambios; catalog invalida el catálogo y las fichas, home los bloques de inicio y reviews las reseñas, mientras perfume:<id> permite invalidación puntual. La prueba en Netlify sigue pendiente de un despliegue aprobado por el propietario.

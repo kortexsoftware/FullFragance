@@ -12,7 +12,7 @@ export const revalidate = 3600;
 
 async function fetchProductIds(): Promise<string[]> {
   try {
-    const res = await fetch(`${apiUrl()}/catalog/ids?minStores=${MIN_INDEXED_STORES}`, { next: { revalidate }, signal: AbortSignal.timeout(4000) });
+    const res = await fetch(`${apiUrl()}/catalog/ids?minStores=${MIN_INDEXED_STORES}`, { next: { revalidate, tags: ["catalog"] }, signal: AbortSignal.timeout(4000) });
     if (!res.ok) return [];
     const data = (await res.json()) as { ids: string[] };
     return data.ids;
