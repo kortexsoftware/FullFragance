@@ -69,6 +69,37 @@ async function previewImport(file) {
   };
 }
 
+const CLOSE_RETRY_MS = [500, 2000];
+
+// Motivo para la auditoría: sin direcciones, correos, claves ni los valores
+// que los errores de PostgreSQL citan entre comillas.
+function safeReason(error) {
+  const text = String((typeof error === "string" ? error : error?.message) || "Error sin detalle")
+    .replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[url]")
+    .replace(/[^\s@"']+@[^\s"']+/g, "[correo]")
+    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, "[ip]")
+    .replace(/\b(password|passwd|pwd|secret|token|api[_-]?key|user|host)\s*[=:]\s*\S+/gi, "$1=[oculto]")
+    .replace(/"[^"]*"/g, "[valor]");
+  return text.slice(0, 300);
+}
+
+// Lo que corta la escritura (la base) también puede cortar este cierre: se
+// reintenta para no dejar la carga en "started". Nunca lanza.
+async function closeAudit(id, status, reason) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await query("UPDATE catalog_imports SET status = $2, error = $3, finished_at = now() WHERE id = $1", [id, status, reason]);
+      return;
+    } catch (error) {
+      if (attempt >= CLOSE_RETRY_MS.length) {
+        console.error(`[catalog-import] No se pudo cerrar la auditoría ${id} (${status}):`, safeReason(error));
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, CLOSE_RETRY_MS[attempt]));
+    }
+  }
+}
+
 /** Vuelve a validar y escribe por el mismo camino que una sincronización. */
 async function confirmImport(file, { hash, force, user }) {
   const { products, summary } = await previewImport(file);
@@ -89,30 +120,31 @@ async function confirmImport(file, { hash, force, user }) {
   );
 
   let job;
-  let failure = null;
+  let status = "failed";
+  let reason = null;
   try {
     job = await importCatalogProducts(PRODUCT_SOURCE, products);
-    failure = job.error;
+    if (job.status === "completed") status = "completed";
+    else {
+      if (job.saved) status = "saved_with_warning";
+      reason = safeReason(job.error);
+    }
   } catch (error) {
-    failure = error.message;
+    reason = safeReason(error);
     throw error;
   } finally {
-    const status = failure ? (job?.saved ? "saved_with_warning" : "failed") : "completed";
     console.info("[catalog-import]", JSON.stringify({ id, source: PRODUCT_SOURCE, userId: user.id, hash, forced, counts: summary.counts, status }));
-    await query(
-      "UPDATE catalog_imports SET status = $2, error = $3, finished_at = now() WHERE id = $1",
-      [id, status, failure ? String(failure).slice(0, 500) : null]
-    ).catch((error) => console.error("[catalog-import] No se pudo cerrar la auditoría:", error.message));
+    await closeAudit(id, status, reason);
   }
 
-  if (!job.saved) return { ok: false, error: `No se guardó nada: ${job.error}` };
+  if (!job.saved) return { ok: false, error: `No se guardó nada: ${reason}` };
   return {
     ok: true,
     importId: id,
     hash,
     forced,
     summary,
-    warning: failure ? `El catálogo se guardó, pero falló un paso posterior: ${failure}` : null,
+    warning: reason ? `El catálogo se guardó, pero falló un paso posterior: ${reason}` : null,
   };
 }
 

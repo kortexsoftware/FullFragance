@@ -19,6 +19,7 @@ let current = [];
 let replaceError = null;
 let finishError = null;
 let auditError = null;
+let closeFailures = 0;
 
 stub("../src/models/userRepository", {
   findById: async (sub) => ({ id: sub, email: `${sub}@example.test`, role: sub, sessionVersion: 0 }), toPublic: (user) => user,
@@ -27,6 +28,10 @@ stub("../src/data/pgDatabase", {
   query: async (sql, params) => {
     if (/catalog_imports/.test(sql)) {
       if (auditError) throw auditError;
+      if (/^UPDATE/.test(sql) && closeFailures > 0) {
+        closeFailures -= 1;
+        throw new Error("conexión perdida");
+      }
       audit.push({ sql, params });
     }
     return { rows: [] };
@@ -77,6 +82,7 @@ test.after(() => new Promise((resolve) => server.close(resolve)));
 test.beforeEach(() => {
   for (const list of [writes, audit, revalidated, observed]) list.length = 0;
   replaceError = finishError = auditError = null;
+  closeFailures = 0;
   current = skus(10).map((sku) => product(sku));
 });
 
@@ -204,6 +210,25 @@ test("sin auditoría no se escribe, y un fallo al guardar queda registrado", asy
   assert.equal(warned.status, 200);
   assert.match(warned.data.warning, /se guardó/);
   assert.equal(audit.at(-1).params[1], "saved_with_warning");
+});
+
+test("si falla la escritura, la auditoría termina en failed con un motivo sin datos sensibles", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const body = fileOf(skus(10).map((sku) => product(sku)));
+  replaceError = new Error('password authentication failed for user "dueno" en postgres://dueno:clave123@10.0.0.5:5432/base, host=db.interno token: abc, ana@example.test 10.0.0.5:5432');
+  // La misma caída de la base hace fallar también el primer cierre.
+  closeFailures = 1;
+  const { status, data } = await confirm(body);
+  assert.equal(status, 500);
+  const [, closed, reason] = audit.at(-1).params;
+  assert.equal(closed, "failed");
+  assert.match(reason, /password authentication failed/);
+  for (const text of [reason, data.error]) assert.doesNotMatch(text, /dueno|clave123|10\.0\.0\.5|db\.interno|abc|ana@/);
+
+  // Un error sin mensaje tampoco puede pasar por completado.
+  replaceError = new Error("");
+  assert.equal((await confirm(body)).status, 500);
+  assert.deepEqual(audit.at(-1).params.slice(1), ["failed", "Error sin detalle"]);
 });
 
 test("con Ripley desactivada fallan sus sincronizaciones, no la carga del archivo ni otras tiendas", async () => {
