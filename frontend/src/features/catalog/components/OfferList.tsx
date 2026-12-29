@@ -39,14 +39,12 @@ type OfferListProps = {
   updated?: string | null;
   total: number;
   verified?: boolean;
-  /** Aclaración bajo la lista cuando hay un enlace de Mercado Libre. */
-  affiliateNote?: boolean;
   /** Página que registra el clic; por defecto, la ficha. */
   page?: OutboundClick["page"];
 };
 
 /** Lista de tiendas: Mercado Libre primero; las demás de la más barata a la más cara. */
-export function OfferList({ offers, productId, productName, updated = null, total, verified = false, affiliateNote = true, page }: OfferListProps) {
+export function OfferList({ offers, productId, productName, updated = null, total, verified = false, page }: OfferListProps) {
   const [expanded, setExpanded] = useState(false);
   const hidden = Math.max(0, offers.length - VISIBLE_OFFERS);
   return (
@@ -98,9 +96,6 @@ export function OfferList({ offers, productId, productName, updated = null, tota
       )}
       {verified && (
         <p className={d.matchNote}>Verificamos que es el mismo perfume, formato y concentración en cada tienda.</p>
-      )}
-      {affiliateNote && offers.some(offer => offer.affiliate) && (
-        <p className={d.matchNote}>Mercado Libre aparece primero y su enlace es de afiliado: podemos recibir una comisión si compras ahí. No cambia el precio que pagas ni participa en el mejor precio.</p>
       )}
     </section>
   );

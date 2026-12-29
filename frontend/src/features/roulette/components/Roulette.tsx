@@ -217,7 +217,6 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
                     productName={name}
                     total={stores}
                     page="listing"
-                    affiliateNote={false}
                     offers={[
                       ...affiliateOffers(shown.affiliateLinks),
                       ...shown.offers.map((offer, index) => ({

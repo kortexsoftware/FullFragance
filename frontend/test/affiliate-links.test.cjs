@@ -25,7 +25,7 @@ function assertComparisonUnchanged(html) {
   assert.equal((html.match(/<small[^>]*>Mejor precio<\/small>/g) ?? []).length, 1);
   assert.match(rows(html).find(row => row.includes("Silk Perfumes")), /<small[^>]*>Mejor precio<\/small>/);
   assert.doesNotMatch(meliRows(html).join(""), /Mejor precio|Sin stock/);
-  assert.doesNotMatch(html, /Enlace de afiliado|Podemos recibir|actualizado manualmente|Ver en Mercado Libre|Ver precio en Mercado Libre/);
+  assert.doesNotMatch(html, /afiliad|comisión|Podemos recibir|actualizado manualmente|Ver en Mercado Libre|Ver precio en Mercado Libre/);
 }
 
 test("Mercado Libre sin precio comparte la lista y queda primero con Ver precio", () => {
