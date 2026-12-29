@@ -49,7 +49,7 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
   const [revealed, setRevealed] = useState(false);
   const [message, setMessage] = useState("");
   // Un grupo por combinación: girar de nuevo no vuelve a pedir nada.
-  const [pools] = useState(() => new Map<string, RouletteItem[]>(initialPool?.length ? [[rouletteQuery(DEFAULT_FILTERS), initialPool]] : []));
+  const [pools] = useState(() => new Map<string, RouletteItem[]>(initialPool ? [[rouletteQuery(DEFAULT_FILTERS), initialPool]] : []));
   const seen = useRef(new Set<string>());
   const lastId = useRef<string | null>(null);
   const reelRef = useRef<HTMLDivElement>(null);
@@ -93,7 +93,8 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
       setPhase("loading");
       try {
         pool = await api.roulettePool(query);
-        if (pool.length) pools.set(query, pool);
+        // También el grupo vacío: insistir con esos filtros no vuelve a consultar.
+        pools.set(query, pool);
       } catch (reason) {
         setMessage(reason instanceof ApiError && reason.status === 429
           ? "Estamos recibiendo muchas visitas. Espera un momento y vuelve a girar."
@@ -104,7 +105,7 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
     }
     const picked = pickPerfume(pool, seen.current, lastId.current);
     if (!picked) {
-      setMessage("No hay perfumes con stock para esa combinación. Quita un filtro o cambia el presupuesto.");
+      setMessage("No hay perfumes con stock para estos filtros. Cambia el presupuesto o quita la categoría o el público, y vuelve a girar.");
       setPhase(result ? "done" : "idle");
       return;
     }
@@ -183,7 +184,7 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
             <Icon name="dice" size={22} />
             {phase === "loading" ? "Buscando perfumes…" : phase === "spinning" ? "Girando…" : "Girar la ruleta"}
           </button>
-          <p className={styles.hint} role="status">{message || "Gira las veces que quieras: cada giro, un perfume distinto."}</p>
+          <p className={styles.hint} data-alert={message ? "" : undefined} role="status">{message || "Gira las veces que quieras: cada giro, un perfume distinto."}</p>
         </section>
 
         <section ref={resultRef} className={styles.result} aria-label="Resultado">

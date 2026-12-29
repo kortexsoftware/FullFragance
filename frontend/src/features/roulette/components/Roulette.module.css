@@ -72,6 +72,7 @@
 .spin:hover { filter: brightness(1.06); }
 .spin[aria-disabled="true"] { cursor: progress; opacity: .75; }
 .hint { margin-top: 12px; color: var(--on-surface-muted); font-size: .875rem; line-height: 1.45; text-align: center; }
+.hint[data-alert] { color: var(--on-surface); font-weight: 600; }
 
 .result { display: flex; min-height: 440px; flex-direction: column; gap: 16px; }
 .resultHead { display: flex; justify-content: space-between; gap: 12px; }

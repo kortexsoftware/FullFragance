@@ -54,7 +54,7 @@ test("la consulta de la ruleta es pública y se renueva con el catálogo y los e
   const { api } = load(source("shared/api/client.ts"));
   assert.deepEqual(await api.roulettePool("budget=low"), [{ id: "a" }]);
   assert.match(calls[0].url, /\/catalog\/roulette\?budget=low$/);
-  assert.deepEqual(calls[0].next, { revalidate: 3600, tags: ["catalog", "home"] });
+  assert.deepEqual(calls[0].next, { revalidate: 300, tags: ["catalog", "home"] });
 });
 
 test("la lista de la ruleta pone Mercado Libre primero, sin etiqueta de afiliado", () => {
