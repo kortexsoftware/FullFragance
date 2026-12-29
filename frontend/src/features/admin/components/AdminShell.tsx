@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { api, ApiError, session } from "@/shared/api/client";
+import { api, session } from "@/shared/api/client";
 import type { User } from "@/shared/api/types";
 import { SessionProvider } from "@/shared/auth/SessionContext";
 import { BrandIcon } from "@/shared/components/BrandIcon";
@@ -43,7 +43,7 @@ function AdminGuard({ children }: { children: React.ReactNode }) {
       .catch((reason) => {
         // Sólo un rechazo del servidor cierra la sesión. Si no respondió, la
         // sesión sigue vigente y se ofrece reintentar.
-        if (reason instanceof ApiError && (reason.status === 401 || reason.status === 404)) {
+        if (session.wasRejected(reason)) {
           void session.clearIfRejected(reason);
           if (!cancelled) router.replace("/admin/login");
         } else if (!cancelled) setAccess({ status: "unavailable" });

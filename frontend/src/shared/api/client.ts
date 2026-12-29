@@ -77,8 +77,9 @@ export const session = {
   },
   // Cerrar sesión revoca todas las sesiones de la cuenta. Un corte de red, un
   // 429 o el servidor despertando no significan que la sesión sea inválida.
+  wasRejected: (reason: unknown) => reason instanceof ApiError && [401, 403, 404].includes(reason.status),
   clearIfRejected: async (reason: unknown) => {
-    if (reason instanceof ApiError && (reason.status === 401 || reason.status === 404)) await session.clear();
+    if (session.wasRejected(reason)) await session.clear();
   },
 };
 export function originalProductImageUrl(imageUrl?: string | null) {

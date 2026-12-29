@@ -95,8 +95,9 @@ async function beginSecondFactor(user, state) {
 // The first factor is already verified here. Trust only replaces the code of an
 // enrolled factor; it never skips the enrollment.
 async function secondFactor(user, state, deviceToken) {
-  if (state.mfa && await trustedDevices.use(user.id, deviceToken)) {
-    return { status: 200, body: { token: signToken({ sub: user.id, sv: user.sessionVersion, mfa: true }), user: users.toPublic(user) } };
+  const trustedDeviceToken = state.mfa ? await trustedDevices.use(user.id, deviceToken) : null;
+  if (trustedDeviceToken) {
+    return { status: 200, body: { token: signToken({ sub: user.id, sv: user.sessionVersion, mfa: true }), user: users.toPublic(user), trustedDeviceToken } };
   }
   return beginSecondFactor(user, state);
 }

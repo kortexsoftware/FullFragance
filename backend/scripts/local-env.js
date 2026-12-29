@@ -7,6 +7,7 @@ const path = require("node:path");
 const { parse } = require("pg-connection-string");
 
 const DEFAULT_DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:5439/fullfragance_local";
+const ENV_FILE = path.join(__dirname, "../.env.local");
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 // Integraciones con servicios reales: apagadas aunque backend/.env las defina.
 const DISABLED = ["TELEGRAM_BOT_TOKEN", "FRONTEND_REVALIDATE_URL", "REVALIDATE_SECRET", "NEON_API_KEY",
@@ -22,11 +23,11 @@ function assertLocalDatabase(env = process.env) {
 }
 
 function loadLocalEnv() {
-  require("dotenv").config({ path: path.join(__dirname, "../.env.local") });
+  require("dotenv").config({ path: ENV_FILE });
   process.env.DATABASE_URL ||= DEFAULT_DATABASE_URL;
   assertLocalDatabase();
   for (const name of DISABLED) process.env[name] = "";
   process.env.SCRAPER_CRON_ENABLED = "false";
 }
 
-module.exports = { assertLocalDatabase, loadLocalEnv };
+module.exports = { ENV_FILE, assertLocalDatabase, loadLocalEnv };

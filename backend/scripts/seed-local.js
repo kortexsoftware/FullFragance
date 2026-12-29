@@ -2,6 +2,7 @@
  * Llena la base LOCAL con datos inventados y una cuenta administradora.
  * Uso: npm run db:local:seed (ver README). Nunca corre contra otro servidor.
  */
+const fs = require("node:fs");
 const { randomUUID } = require("node:crypto");
 const localEnv = require("./local-env");
 
@@ -107,6 +108,15 @@ function buildHistory(products, today = new Date()) {
   return rows;
 }
 
+/** Guarda la clave en .env.local (ignorado por Git) para reutilizarla en cada seed y reset. */
+function saveTotpSecret(file, secret) {
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const line = `LOCAL_ADMIN_TOTP_SECRET=${secret}`;
+  const pattern = /^LOCAL_ADMIN_TOTP_SECRET=.*$/m;
+  const separator = text && !text.endsWith("\n") ? "\n" : "";
+  fs.writeFileSync(file, pattern.test(text) ? text.replace(pattern, line) : `${text}${separator}${line}\n`, { mode: 0o600 });
+}
+
 async function seedAdmin(query, { email, password, totpSecret }) {
   const bcrypt = require("bcryptjs");
   const otp = require("otplib");
@@ -117,14 +127,15 @@ async function seedAdmin(query, { email, password, totpSecret }) {
      ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, role = 'admin'`,
     [randomUUID(), email, await bcrypt.hash(password, 12)]
   );
-  // Repetir el seed conserva el autenticador ya agregado, salvo que .env.local fije otro.
+  // Se reutiliza la clave de .env.local o la que ya tiene la base; sólo se
+  // genera una si no existe ninguna.
   return withAccount(email, state => {
-    if (state.mfa && !totpSecret) return null;
-    const secret = totpSecret || otp.generateSecret();
+    const existing = totpSecret || (state.mfa && security.decrypt(state.mfa.secret, email));
+    const secret = existing || otp.generateSecret();
     state.mfa = { secret: security.encrypt(secret, email), recoveryHashes: [] };
     state.password = {};
     state.totp = {};
-    return { secret, uri: otp.generateURI({ issuer: "FullFragance LOCAL", label: email, secret }) };
+    return { secret, isNew: !existing, uri: otp.generateURI({ issuer: "FullFragance LOCAL", label: email, secret }) };
   });
 }
 
@@ -189,12 +200,12 @@ async function main() {
   Días con precio por oferta: ${HISTORY_DAYS}
   Reseñas: ${REVIEWS.length}
   Administrador: ${email} (contraseña en backend/.env.local)`);
-    if (process.env.LOCAL_ADMIN_TOTP_SECRET) console.log("\nAutenticador: usa la clave LOCAL_ADMIN_TOTP_SECRET de backend/.env.local.\n");
-    else if (totp) console.log(`\nAgrega esta cuenta a tu app autenticadora (se muestra solo ahora):\n  Clave: ${totp.secret}\n  ${totp.uri}\n`);
-    else console.log("\nEl autenticador que ya agregaste sigue sirviendo.\n");
+    if (!process.env.LOCAL_ADMIN_TOTP_SECRET) saveTotpSecret(localEnv.ENV_FILE, totp.secret);
+    if (!totp.isNew) console.log("\nAutenticador: sigue sirviendo la clave LOCAL_ADMIN_TOTP_SECRET de backend/.env.local.\n");
+    else console.log(`\nAgrega esta cuenta a tu app autenticadora (se muestra solo ahora):\n  Clave: ${totp.secret}\n  ${totp.uri}\n`);
   } finally { await getPool().end(); }
 }
 
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
 
-module.exports = { buildCatalog, buildHistory, STORES };
+module.exports = { buildCatalog, buildHistory, saveTotpSecret, STORES };

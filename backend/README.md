@@ -19,9 +19,9 @@ npm run db:local:seed              # crea las tablas, los datos y el admin
 caracteres, con letras y números.
 
 El admin local también usa autenticador, igual que en producción. Si dejas
-`LOCAL_ADMIN_TOTP_SECRET` vacío, el comando muestra una clave **una sola vez**:
-agrégala a mano en tu app autenticadora («ingresar clave de configuración»). Si
-prefieres que la misma clave sirva después de cada reset, guárdala en esa variable.
+`LOCAL_ADMIN_TOTP_SECRET` vacío, el primer seed genera una clave, la muestra **una
+sola vez** y la guarda en `.env.local`: agrégala a mano en tu app autenticadora
+(«ingresar clave de configuración»). Los siguientes seed y reset usan la misma.
 
 ## Abrir el sitio con la base local
 
@@ -42,7 +42,7 @@ sincronizaciones que inicies a mano en el panel sí consultan las tiendas reales
 | Comando | Qué hace |
 | --- | --- |
 | `npm run db:local:seed` | Vuelve a dejar los datos de prueba y la contraseña de `.env.local`. Conserva tu autenticador. |
-| `npm run db:local:reset` | **Borra toda la base local** y la crea de nuevo con datos. |
+| `npm run db:local:reset` | **Borra toda la base local** y la crea de nuevo con datos. Conserva tu autenticador. |
 | `docker compose -f ../docker-compose.dev.yml stop` | Apaga la base sin borrar nada. |
 
 El seed se niega a correr si la base no está en `localhost` o `127.0.0.1`, si

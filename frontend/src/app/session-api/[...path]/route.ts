@@ -104,7 +104,9 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
       // Non-secret UI hint only. The API always validates the HttpOnly token.
       response.cookies.set("fullfragance_session_present", "1", { ...options, httpOnly: false });
     }
-    if (upstream.ok && endpoint === "auth/totp" && typeof newDeviceToken === "string") {
+    if (upstream.ok && ["auth/totp", "auth/login", "auth/google"].includes(endpoint) && typeof newDeviceToken === "string") {
+      // Each login with a trusted device replaces its token, so this also renews the cookie.
+      // The 30 days are enforced by the API, counted from the MFA code.
       response.cookies.set(deviceCookieName, newDeviceToken, deviceCookieOptions);
     }
     // Both actions revoke every trusted device on the server.

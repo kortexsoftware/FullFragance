@@ -32,13 +32,22 @@ test("the trust token becomes a strict HttpOnly Secure cookie for 30 days and ne
   assert.doesNotMatch(raw, /Domain=/i);
 });
 
-test("a rejected code or another endpoint cannot set the device cookie", async t => {
+test("a rejected code or an unrelated endpoint cannot set the device cookie", async t => {
   t.mock.method(global, "fetch", async () => Response.json({ trustedDeviceToken: "x" }, { status: 401 }));
   assert.equal((await call("POST", "auth/totp")).cookies.get(DEVICE), undefined);
   t.mock.method(global, "fetch", async () => Response.json({ trustedDeviceToken: "x" }));
-  const response = await call("POST", "auth/login");
+  const response = await call("POST", "auth/register");
   assert.equal(response.cookies.get(DEVICE), undefined);
   assert.deepEqual(await response.json(), {});
+});
+
+test("logging in with a trusted device stores its rotated token without showing it to the page", async t => {
+  t.mock.method(global, "fetch", async () => Response.json({ token: "session", trustedDeviceToken: "rotated", user: { id: "admin" } }));
+  for (const endpoint of ["auth/login", "auth/google"]) {
+    const response = await call("POST", endpoint, { cookie: `${DEVICE}=old` });
+    assert.equal(response.cookies.get(DEVICE).value, "rotated");
+    assert.deepEqual(await response.json(), { user: { id: "admin" } });
+  }
 });
 
 test("only the cookie supplies the device, and only to the auth routes that use it", async t => {
@@ -85,7 +94,7 @@ test("only a rejected session closes it; outages and rate limits do not", async 
   t.mock.method(global, "fetch", async url => { requests.push(url); return new Response(null, { status: 204 }); });
   for (const status of [0, 429, 500, 502, 503]) await session.clearIfRejected(new ApiError("x", status));
   assert.equal(requests.length, 0);
-  await session.clearIfRejected(new ApiError("x", 401));
-  assert.equal(requests.length, 1);
+  for (const status of [401, 403, 404]) await session.clearIfRejected(new ApiError("x", status));
+  assert.equal(requests.length, 3);
   assert.match(requests[0], /\/auth\/logout$/);
 });

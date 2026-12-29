@@ -25,7 +25,7 @@ db.query = async (sql, values) => {
   if (sql.startsWith("UPDATE trusted_devices")) {
     assert.match(sql, /token_hash = \$1 AND user_id = \$2 AND expires_at > \$3/);
     const rows = devices.filter(row => row.token_hash === values[0] && row.user_id === values[1] && row.expires_at > values[2]);
-    for (const row of rows) row.last_used_at = values[2];
+    for (const row of rows) { row.last_used_at = values[2]; row.token_hash = values[3]; }
     return { rows };
   }
   if (sql.startsWith("DELETE FROM trusted_devices")) {
@@ -115,11 +115,30 @@ test("la confianza vence a los 30 días y usarla no la extiende", async t => {
   t.mock.timers.enable({ apis: ["Date"], now: issued });
   const token = await trust(user);
   t.mock.timers.setTime(issued + 30 * DAY - 1000);
-  assert.ok((await login(user, token)).body.token);
+  const last = await login(user, token);
+  assert.ok(last.body.token);
   t.mock.timers.setTime(issued + 30 * DAY);
-  const expired = await login(user, token);
+  const expired = await login(user, last.body.trustedDeviceToken);
   assert.equal(expired.body.token, undefined);
   assert.equal(expired.body.totpRequired, true);
+});
+
+test("cada entrada rota el token: el anterior deja de servir y sigue siendo un solo dispositivo", async () => {
+  const [user] = accounts;
+  const first = await trust(user);
+  const second = (await login(user, first)).body.trustedDeviceToken;
+  assert.match(second, /^[\w-]{43}$/);
+  assert.notEqual(second, first);
+  const reused = await login(user, first);
+  assert.equal(reused.body.token, undefined);
+  assert.equal(reused.body.totpRequired, true);
+  assert.ok((await login(user, second)).body.token);
+  assert.equal(devices.length, 1);
+  assert.ok(!JSON.stringify(devices).includes(second));
+  // Two logins racing with the same token: only one is accepted.
+  const current = (await trustedDevices.use(user.id, (await trustedDevices.create(user.id, CHROME))));
+  const race = await Promise.all([login(user, current), login(user, current)]);
+  assert.equal(race.filter(result => result.body.token).length, 1);
 });
 
 test("el dispositivo de una cuenta no sirve para otra", async () => {

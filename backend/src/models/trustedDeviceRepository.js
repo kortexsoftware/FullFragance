@@ -6,6 +6,8 @@ const TRUST_MS = TRUST_DAYS * 24 * 60 * 60 * 1000;
 // 32 random bytes in base64url.
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
+const newToken = () => crypto.randomBytes(32).toString("base64url");
+
 function tokenHash(token) {
   return typeof token === "string" && TOKEN_PATTERN.test(token)
     ? crypto.createHash("sha256").update(token).digest("hex") : null;
@@ -26,7 +28,7 @@ function deviceLabel(userAgent) {
 /** Issues a trust token. Only its hash is stored, so it can be returned once. */
 async function create(userId, userAgent) {
   const now = Date.now();
-  const token = crypto.randomBytes(32).toString("base64url");
+  const token = newToken();
   const id = crypto.randomUUID();
   await database.query("DELETE FROM trusted_devices WHERE expires_at <= $1", [new Date(now)]);
   await database.query(
@@ -38,16 +40,21 @@ async function create(userId, userAgent) {
   return token;
 }
 
-/** True only for an unexpired token issued to this same user. Records its use. */
+/**
+ * Accepts an unexpired token issued to this same user, once: it is replaced by
+ * the returned one, so a copied cookie stops working. Null when not accepted.
+ * The expiry does not move.
+ */
 async function use(userId, token) {
   const hash = tokenHash(token);
-  if (!hash) return false;
+  if (!hash) return null;
+  const nextToken = newToken();
   const result = await database.query(
-    `UPDATE trusted_devices SET last_used_at = $3
+    `UPDATE trusted_devices SET last_used_at = $3, token_hash = $4
      WHERE token_hash = $1 AND user_id = $2 AND expires_at > $3 RETURNING id`,
-    [hash, userId, new Date()]
+    [hash, userId, new Date(), tokenHash(nextToken)]
   );
-  return result.rows.length === 1;
+  return result.rows.length === 1 ? nextToken : null;
 }
 
 async function list(userId, currentToken) {
