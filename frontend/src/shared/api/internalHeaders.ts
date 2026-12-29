@@ -7,7 +7,7 @@ import { isIP } from "node:net";
  * DEPLOY_PLATFORM is set in wrangler.jsonc.
  */
 function clientIpHeader() {
-  if (process.env.NETLIFY === "true") return "x-nf-client-connection-ip";
+  if (process.env.VERCEL === "1") return "x-vercel-forwarded-for";
   if (process.env.DEPLOY_PLATFORM === "cloudflare") return "cf-connecting-ip";
   return null;
 }

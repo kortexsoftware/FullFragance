@@ -24,16 +24,16 @@ test("only server requests attach the private token, including background fetche
   assert.equal(requests[1].headers.has("X-Internal-Token"), false);
 });
 
-test("forwarding uses only the Netlify platform IP and never copies incoming internal credentials", t => {
+test("forwarding uses only the Vercel platform IP and never copies incoming internal credentials", t => {
   const original = Module._load;
   t.mock.method(Module, "_load", function (name, ...args) {
     return name === "server-only" ? {} : original.call(this, name, ...args);
   });
   setEnv(t, "API_INTERNAL_TOKEN", "test-private-internal-token".padEnd(48, "x"));
-  setEnv(t, "NETLIFY", "true");
+  setEnv(t, "VERCEL", "1");
   const { internalHeaders } = load(source("internalHeaders.ts"));
   const incoming = new Headers({
-    "x-nf-client-connection-ip": "198.51.100.9",
+    "x-vercel-forwarded-for": "198.51.100.9",
     "x-forwarded-for": "203.0.113.99, 203.0.113.1",
     "x-internal-client-ip": "203.0.113.99",
     "x-internal-token": "attacker",
@@ -41,10 +41,10 @@ test("forwarding uses only the Netlify platform IP and never copies incoming int
   const outgoing = internalHeaders(incoming);
   assert.equal(outgoing.get("X-Internal-Client-IP"), "198.51.100.9");
   assert.equal(outgoing.get("X-Internal-Token"), process.env.API_INTERNAL_TOKEN);
-  incoming.set("x-nf-client-connection-ip", "198.51.100.9, 203.0.113.1");
+  incoming.set("x-vercel-forwarded-for", "198.51.100.9, 203.0.113.1");
   assert.equal(internalHeaders(incoming).has("X-Internal-Client-IP"), false);
-  incoming.set("x-nf-client-connection-ip", "198.51.100.9");
-  process.env.NETLIFY = "false";
+  incoming.set("x-vercel-forwarded-for", "198.51.100.9");
+  process.env.VERCEL = "0";
   assert.equal(internalHeaders(incoming).has("X-Internal-Client-IP"), false);
   delete process.env.API_INTERNAL_TOKEN;
   assert.equal([...internalHeaders(incoming)].length, 0);
@@ -56,12 +56,12 @@ test("forwarding on Cloudflare uses only cf-connecting-ip", t => {
     return name === "server-only" ? {} : original.call(this, name, ...args);
   });
   setEnv(t, "API_INTERNAL_TOKEN", "test-private-internal-token".padEnd(48, "x"));
-  setEnv(t, "NETLIFY", "false");
+  setEnv(t, "VERCEL", "false");
   setEnv(t, "DEPLOY_PLATFORM", "cloudflare");
   const { internalHeaders } = load(source("internalHeaders.ts"));
   const incoming = new Headers({
     "cf-connecting-ip": "2001:db8::7",
-    "x-nf-client-connection-ip": "203.0.113.50",
+    "x-vercel-forwarded-for": "203.0.113.50",
     "x-forwarded-for": "203.0.113.99",
     "x-internal-client-ip": "203.0.113.99",
   });

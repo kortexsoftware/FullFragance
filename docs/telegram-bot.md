@@ -16,7 +16,7 @@ ignora conversación general, comandos dirigidos a otro bot y mensajes sin texto
 | `BACKEND_PUBLIC_URL` | Origen HTTPS público del backend Render, sin rutas; se usa al registrar el webhook. |
 | `TELEGRAM_CHANNEL_ID` | Opcional: usuario del canal, por ejemplo `@fullfragance_ofertas`, o ID numérico. Vacío mantiene el post diario inactivo. |
 
-No copiar valores a Git, logs, capturas, Netlify ni variables `NEXT_PUBLIC_*`.
+No copiar valores a Git, logs, capturas, Vercel ni variables `NEXT_PUBLIC_*`.
 La conexión `DATABASE_URL` existente se conserva. No hace falta migración manual:
 la exclusión diaria usa la tabla `app_metadata` que la aplicación ya crea.
 
@@ -25,9 +25,9 @@ la exclusión diaria usa la tabla `app_metadata` que la aplicación ya crea.
 1. Desplegar primero el backend en Render desde el repositorio y la rama que
    tenga configurados el servicio. El desarrollo original vive en
    `Juan-Valdebenito/FullFragance`, rama `Juan-valdebenito`; esta copia de
-   despliegue vive en `BenjaminCantero/fullfragance`, rama `main`, y Netlify
+   despliegue vive en `BenjaminCantero/fullfragance`, rama `main`, y Vercel
    construye su carpeta `frontend`. Verificar que el backend incluya las rutas
-   `/api/telegram` antes de registrar el webhook; el deploy de Netlify por sí
+   `/api/telegram` antes de registrar el webhook; el deploy de Vercel por sí
    solo no actualiza Render.
 2. En las variables de Render, conservar token y secreto existentes y agregar
    `BACKEND_PUBLIC_URL` con el origen público del backend. Mantener
