@@ -111,12 +111,12 @@ test("ordena por precio y por novedad con una sola consulta de fechas", async ()
     product("c", { offers: [offer("c", "paris-cl", 20000)] }),
     product("meli", { offers: [] }),
   ], { nextLinks: [link("1", "meli")], dates: { "a-sku": "2026-12-20", "b-sku": "2026-12-01", "c-sku": "2026-12-20" } });
-  assert.deepEqual(idsOf(await getSingleStorePage({ sort: "price" })), ["b", "c", "a", "meli"]);
+  assert.deepEqual(idsOf(await getSingleStorePage({})), ["b", "c", "a", "meli"], "por defecto, más baratos primero");
   assert.deepEqual(idsOf(await getSingleStorePage({ sort: "price-desc" })), ["a", "c", "b", "meli"]);
   assert.equal(dateReads.length, 0, "ordenar por precio no consulta la base");
   // Mismo día: primero el más barato. Sin fecha: al final.
-  assert.deepEqual(idsOf(await getSingleStorePage({})), ["c", "a", "b", "meli"]);
-  await getSingleStorePage({ segment: "arabic" });
+  assert.deepEqual(idsOf(await getSingleStorePage({ sort: "newest" })), ["c", "a", "b", "meli"]);
+  await getSingleStorePage({ segment: "arabic", sort: "newest" });
   assert.deepEqual(dateReads, [[["silk-cl", "silk-cl", "paris-cl"], ["a-sku", "b-sku", "c-sku"]]]);
 });
 
@@ -132,7 +132,7 @@ test("pagina de 24 en 24 sin repetir y se detiene en 240", async () => {
 });
 
 test("ignora parámetros desconocidos, repetidos o fuera de rango", () => {
-  const defaults = { segment: "", store: "", sort: "newest", page: 1 };
+  const defaults = { segment: "", store: "", sort: "price", page: 1 };
   assert.deepEqual(parseSingleStoreParams(), defaults);
   assert.deepEqual(parseSingleStoreParams({ segment: "constructor", store: "Otra", sort: "name", page: "-3" }), defaults);
   assert.deepEqual(parseSingleStoreParams({ segment: ["niche"], store: { a: "Paris" }, sort: ["price"], page: ["2"] }), defaults);
@@ -152,9 +152,9 @@ test("reutiliza cada combinación hasta que cambia el catálogo y no guarda erro
   assert.deepEqual(idsOf(await getSingleStorePage({})), ["b"]);
   invalidatePriceCaches();
   failDates = true;
-  await assert.rejects(getSingleStorePage({}));
+  await assert.rejects(getSingleStorePage({ sort: "newest" }));
   failDates = false;
-  assert.deepEqual(idsOf(await getSingleStorePage({})), ["b"]);
+  assert.deepEqual(idsOf(await getSingleStorePage({ sort: "newest" })), ["b"]);
 });
 
 test("GET /api/catalog/single-store es público y la CDN lo guarda una hora", async (t) => {

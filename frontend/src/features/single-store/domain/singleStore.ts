@@ -6,11 +6,13 @@ export const SINGLE_STORE_PATH = "/solo-en-una-tienda";
 export const MAX_PAGES = 10;
 
 export const SORT_LABELS = {
+  price: "Más baratos primero",
+  "price-desc": "Más caros primero",
   newest: "Más nuevos",
-  price: "Precio más bajo",
-  "price-desc": "Precio más alto",
 } as const;
 export type SingleStoreSort = keyof typeof SORT_LABELS;
+/** Mismo orden por defecto que el backend; no aparece en la URL. */
+const DEFAULT_SORT: SingleStoreSort = "price";
 export type SingleStoreFilters = { segment: PerfumeSegment | ""; store: string; sort: SingleStoreSort };
 
 type Params = Pick<URLSearchParams, "get">;
@@ -21,7 +23,7 @@ export function readFilters(params: Params): SingleStoreFilters {
   return {
     segment: isPerfumeSegment(segment) ? segment : "",
     store: (params.get("store") ?? "").slice(0, 60),
-    sort: Object.hasOwn(SORT_LABELS, sort) ? sort as SingleStoreSort : "newest",
+    sort: Object.hasOwn(SORT_LABELS, sort) ? sort as SingleStoreSort : DEFAULT_SORT,
   };
 }
 
@@ -36,7 +38,7 @@ export function singleStoreQuery({ segment, store, sort }: SingleStoreFilters, p
   const params = new URLSearchParams();
   if (segment) params.set("segment", segment);
   if (store) params.set("store", store);
-  if (sort !== "newest") params.set("sort", sort);
+  if (sort !== DEFAULT_SORT) params.set("sort", sort);
   if (page > 1) params.set("page", String(page));
   return params.toString();
 }

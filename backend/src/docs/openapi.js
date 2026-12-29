@@ -250,7 +250,7 @@ const openapi = {
         parameters: [
           { name: "segment", in: "query", schema: { type: "string", enum: ["designer", "niche", "arabic"] } },
           { name: "store", in: "query", schema: { type: "string" }, description: "Nombre de una tienda, o Mercado Libre." },
-          { name: "sort", in: "query", schema: { type: "string", enum: ["newest", "price", "price-desc"], default: "newest" } },
+          { name: "sort", in: "query", schema: { type: "string", enum: ["price", "price-desc", "newest"], default: "price" } },
           { name: "page", in: "query", schema: { type: "integer", minimum: 1, maximum: 10, default: 1 } },
         ],
         responses: {

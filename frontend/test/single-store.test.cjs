@@ -19,11 +19,11 @@ const page = (items, overrides = {}) => ({ items, total: items.length, page: 1, 
 const render = (initial, query = "") => renderToStaticMarkup(React.createElement(SingleStoreList, { params: new URLSearchParams(query), initial }));
 
 test("la URL se normaliza y la consulta omite los valores por defecto", () => {
-  assert.deepEqual(readFilters(new URLSearchParams("segment=x&sort=constructor")), { segment: "", store: "", sort: "newest" });
-  const filters = readFilters(new URLSearchParams("sort=price&store=L'Odoro&segment=niche&utm_source=x"));
-  assert.equal(singleStoreQuery(filters), "segment=niche&store=L%27Odoro&sort=price");
+  assert.deepEqual(readFilters(new URLSearchParams("segment=x&sort=constructor")), { segment: "", store: "", sort: "price" });
+  const filters = readFilters(new URLSearchParams("sort=newest&store=L'Odoro&segment=niche&utm_source=x"));
+  assert.equal(singleStoreQuery(filters), "segment=niche&store=L%27Odoro&sort=newest");
   assert.equal(singleStoreHref(readFilters(new URLSearchParams())), "/solo-en-una-tienda");
-  assert.equal(singleStoreHref(filters, 2), "/solo-en-una-tienda?segment=niche&store=L%27Odoro&sort=price&page=2");
+  assert.equal(singleStoreHref(filters, 2), "/solo-en-una-tienda?segment=niche&store=L%27Odoro&sort=newest&page=2");
   for (const [value, expected] of [["", 1], ["0", 1], ["-1", 1], ["2.5", 1], ["x", 1], ["3", 3], ["99", 10]]) {
     assert.equal(readPage(new URLSearchParams({ page: value })), expected, value);
   }
@@ -33,7 +33,13 @@ test("dos cambios de filtro seguidos se suman y vuelven a la primera página", (
   const first = changedHref("?page=3", { segment: "designer" });
   assert.equal(first, "/solo-en-una-tienda?segment=designer");
   assert.equal(changedHref(new URL(first, "https://x.test").search, { store: "Falabella" }), "/solo-en-una-tienda?segment=designer&store=Falabella");
-  assert.equal(changedHref("?segment=designer&sort=price", {}, 2), "/solo-en-una-tienda?segment=designer&sort=price&page=2");
+  assert.equal(changedHref("?segment=designer&sort=newest", {}, 2), "/solo-en-una-tienda?segment=designer&sort=newest&page=2");
+});
+
+test("por defecto van los más baratos primero, sin parámetro en la URL", () => {
+  assert.equal(changedHref("?sort=newest", { sort: "price" }), "/solo-en-una-tienda");
+  const options = [...render(page([item("a")])).matchAll(/<option value="([^"]*)"( selected="")?>([^<]*)</g)].map(([, value, selected, label]) => [value, Boolean(selected), label]);
+  assert.deepEqual(options.slice(-3), [["price", true, "Más baratos primero"], ["price-desc", false, "Más caros primero"], ["newest", false, "Más nuevos"]]);
 });
 
 test("al unir páginas no se repite un perfume", () => {
@@ -93,21 +99,21 @@ test("cada filtro y cada \"Cargar más\" consulta sólo el endpoint, y sólo lo 
     const number = Number(new URLSearchParams(query).get("page") ?? 1);
     return page([item(`p${number}`)], { page: number, totalPages: 3 });
   };
-  const filters = readFilters(new URLSearchParams("segment=arabic&sort=price"));
+  const filters = readFilters(new URLSearchParams("segment=arabic&sort=newest"));
   const first = await loadPages(filters, 1, [], fetchPage);
-  assert.deepEqual(queries.splice(0), ["segment=arabic&sort=price"]);
+  assert.deepEqual(queries.splice(0), ["segment=arabic&sort=newest"]);
   const second = await loadPages(filters, 2, first, fetchPage);
-  assert.deepEqual(queries.splice(0), ["segment=arabic&sort=price&page=2"]);
+  assert.deepEqual(queries.splice(0), ["segment=arabic&sort=newest&page=2"]);
   assert.deepEqual(mergeItems(second).map(entry => entry.product.id), ["p1", "p2"]);
   // Entrar con ?page=9 a una lista de tres páginas no pide las que no existen.
   assert.equal((await loadPages(filters, 9, [], fetchPage)).length, 3);
-  assert.deepEqual(queries, ["segment=arabic&sort=price", "segment=arabic&sort=price&page=2", "segment=arabic&sort=price&page=3"]);
+  assert.deepEqual(queries, ["segment=arabic&sort=newest", "segment=arabic&sort=newest&page=2", "segment=arabic&sort=newest&page=3"]);
   await assert.rejects(loadPages(filters, 1, [], async () => { throw new Error("sin red"); }));
 });
 
 test("al entrar con filtros en la URL no se muestra la lista sin filtrar", () => {
   const initial = page([item("precargado")]);
-  for (const query of ["segment=niche", "store=Paris", "sort=price"]) {
+  for (const query of ["segment=niche", "store=Paris", "sort=newest"]) {
     const html = render(initial, query);
     assert.doesNotMatch(html, /precargado|Mostrando/, query);
     assert.match(html, /Buscando perfumes/, query);

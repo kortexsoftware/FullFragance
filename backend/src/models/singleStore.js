@@ -12,8 +12,8 @@ const MAX_RESULTS = 240;
 const MAX_PAGE = MAX_RESULTS / PAGE_SIZE;
 const MERCADO_LIBRE = "Mercado Libre";
 const STORE_NAMES = new Set([...Object.values(SOURCE_STORES).map((store) => store.storeName), MERCADO_LIBRE]);
-const DEFAULT_SORT = "newest";
-const SORT_MODES = new Set([DEFAULT_SORT, "price", "price-desc"]);
+const DEFAULT_SORT = "price";
+const SORT_MODES = new Set([DEFAULT_SORT, "price-desc", "newest"]);
 
 // Lo desconocido se ignora, igual que en la búsqueda del catálogo. Así también
 // se acota la cantidad de claves posibles en el caché.
@@ -76,8 +76,8 @@ const byPrice = (direction) => (a, b) => {
 const byId = (a, b) => (a.item.product.id < b.item.product.id ? -1 : 1);
 
 async function comparatorFor(sort, singles) {
-  if (sort !== DEFAULT_SORT) {
-    const compare = byPrice(sort === "price" ? 1 : -1);
+  if (sort !== "newest") {
+    const compare = byPrice(sort === "price-desc" ? -1 : 1);
     return (a, b) => compare(a, b) || byId(a, b);
   }
   const dates = await cached("dates", () => loadFirstDates(singles));
