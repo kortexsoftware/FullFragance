@@ -6,6 +6,7 @@ import { Footer } from "@/shared/components/Footer";
 import { AdBanner } from "@/shared/components/AdBanner";
 import { AdSidebarLayout } from "@/shared/components/AdSidebarLayout";
 import { ProductDetail } from "@/features/catalog/components/ProductDetail";
+import { countStores, mercadoLibreLinks } from "@/features/catalog/domain/stores";
 import { MIN_INDEXED_STORES } from "@/features/catalog/domain/indexing";
 import { api, ApiError, originalProductImageUrl } from "@/shared/api/client";
 import type { ProductDetailResult } from "@/shared/api/types";
@@ -15,6 +16,7 @@ const money = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP
 
 type ProductLoad = { data: ProductDetailResult | null; status: number };
 
+// Tiendas con precio: decide si la ficha se indexa y lleva anuncios.
 function productStoreCount(data: ProductDetailResult) {
   return data.product.matchedStores ?? new Set(data.prices.map(price => price.storeName)).size;
 }
@@ -84,14 +86,15 @@ export async function generateMetadata({
   // Crawlers cannot run the client image fallback after a CDN failure.
   const image = originalProductImageUrl(product.imageUrl);
   const url = `/perfumes/${id}`;
-  const storeCount = productStoreCount(data);
+  // El texto cuenta las mismas tiendas que la ficha, con Mercado Libre.
+  const storeCount = countStores([...new Set(data.prices.map(price => price.storeName))], mercadoLibreLinks(data.affiliateLinks));
   const description = `Compara ${title} en ${storeCount} ${storeCount === 1 ? "tienda" : "tiendas"} de Chile${priceText}. Revisa su historial de precios y si hoy está más barato que de costumbre.`;
   return {
     // "<perfume> precio" es la búsqueda más común de quien ya eligió perfume.
     title: `${title}: precio en Chile`,
     description,
     alternates: { canonical: url },
-    robots: storeCount < MIN_INDEXED_STORES ? { index: false, follow: true } : undefined,
+    robots: productStoreCount(data) < MIN_INDEXED_STORES ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "website",
       locale: "es_CL",

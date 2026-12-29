@@ -18,8 +18,16 @@ const render = (affiliateLinks, compared = prices) => renderToStaticMarkup(React
 const rows = html => html.match(/<ol[^>]*>(.*?)<\/ol>/)?.[1].match(/<li[^>]*>.*?<\/li>/g) ?? [];
 const meliRows = html => rows(html).filter(row => row.includes("Mercado Libre"));
 
+// Insignia de la foto, dato "Tiendas", disponibilidad y título de la lista.
+function assertStoreCounts(html, available, total) {
+  const text = html.replace(/<[^>]+>/g, "|");
+  assert.match(text, new RegExp(`\\|En ${total} tiendas\\|`));
+  assert.match(text, new RegExp(`Tiendas\\|+${total} tiendas\\|`));
+  assert.match(text, new RegExp(`Precios en ${total} tiendas`));
+  if (available !== null) assert.match(text, new RegExp(`Disponible en ${available} de ${total} tiendas`));
+}
+
 function assertComparisonUnchanged(html) {
-  assert.match(html, /3 tiendas comparadas/);
   assert.match(html, /Mejor precio hoy · <strong>Silk Perfumes<\/strong>/);
   assert.match(html, /\$5\.000 menos que la siguiente tienda/);
   assert.equal((html.match(/<small[^>]*>Mejor precio<\/small>/g) ?? []).length, 1);
@@ -63,8 +71,25 @@ test("sin tiendas comparadas el afiliado no se convierte en mejor precio", () =>
 
 test("todos los enlaces de Mercado Libre preceden a las tiendas, tengan precio o no", () => {
   const html = render([link, { ...link, id: "2", manualPrice: 19990 }]);
-  assert.match(html, /Precios en 5 tiendas/);
+  assertStoreCounts(html, 3, 4);
   assert.equal(meliRows(html).length, 2);
   assert.deepEqual(rows(html).slice(0, 2), meliRows(html));
   assertComparisonUnchanged(html);
+});
+
+test("todos los conteos de la ficha suman las mismas tiendas", () => {
+  assertStoreCounts(render([link]), 3, 4);
+  assertStoreCounts(render([{ ...link, manualPrice: 9990 }]), 3, 4);
+  assertStoreCounts(render([]), 2, 3);
+});
+
+test("sólo dice sin stock si está agotado en todas las tiendas, contando Mercado Libre", () => {
+  const soldOut = prices.map(price => ({ ...price, available: false }));
+  const withLink = render([link], soldOut);
+  assertStoreCounts(withLink, null, 4);
+  assert.match(withLink, /Disponible en Mercado Libre/);
+  assert.doesNotMatch(withLink, /Sin stock por ahora|Ninguna tienda/);
+  const withoutLink = render([], soldOut);
+  assertStoreCounts(withoutLink, null, 3);
+  assert.match(withoutLink, /Sin stock por ahora/);
 });

@@ -28,6 +28,15 @@ export function mercadoLibreLinks<T extends Pick<AffiliateLink, "active" | "prod
   return (links ?? []).filter(link => link.active && link.productId);
 }
 
+/**
+ * Cuántas tiendas muestra un perfume. Mercado Libre suma una sola vez, tenga
+ * precio o no y aunque haya varios enlaces. Todos los conteos visibles de la
+ * ficha y de la ruleta pasan por aquí para que siempre coincidan.
+ */
+export function countStores(offers: readonly unknown[], meliLinks: readonly unknown[]) {
+  return offers.length + (meliLinks.length ? 1 : 0);
+}
+
 // Tiendas que pagan por aparecer destacadas en el comparador. No afecta el
 // orden ni el precio mostrado, solo agrega la etiqueta "Tienda colaboradora"
 // junto a su nombre. Se identifican por storeId (el que trae cada ApiPrice),

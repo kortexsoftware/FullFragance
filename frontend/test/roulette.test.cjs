@@ -43,6 +43,8 @@ test("el carrete usa pocas fotos, no adelanta el elegido y evita el proxy de Rip
 
 test("cuenta Mercado Libre entre las tiendas y arma el enlace de WhatsApp con la ficha", () => {
   assert.equal(rouletteStoreCount({ offers: [{}, {}], affiliateLinks: [{}] }), 3);
+  assert.equal(rouletteStoreCount({ offers: [{}, {}], affiliateLinks: [{}, {}] }), 3);
+  assert.equal(rouletteStoreCount({ offers: [{}, {}], affiliateLinks: [] }), 2);
   const url = new URL(whatsappShareUrl("Yara & Co · Lattafa", "silk-1", "$27.990"));
   assert.equal(url.origin, "https://wa.me");
   assert.match(url.searchParams.get("text"), /Yara & Co · Lattafa, desde \$27\.990.*https:\/\/fullfragance\.cl\/perfumes\/silk-1$/);

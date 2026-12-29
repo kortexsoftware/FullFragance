@@ -1,3 +1,4 @@
+import { countStores } from "@/features/catalog/domain/stores";
 import type { RouletteItem } from "@/shared/api/types";
 
 export type RouletteFilters = {
@@ -63,7 +64,7 @@ export function reelDecoys(pool: RouletteItem[], chosenId: string) {
 }
 
 export function rouletteStoreCount(item: Pick<RouletteItem, "offers" | "affiliateLinks">) {
-  return item.offers.length + item.affiliateLinks.length;
+  return countStores(item.offers, item.affiliateLinks);
 }
 
 export function whatsappShareUrl(name: string, id: string, price: string) {
