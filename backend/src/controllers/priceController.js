@@ -72,8 +72,7 @@ async function compareOneProduct(req, res, next) {
     const { productId } = req.params;
     const result = await getComparisonForProduct(productId);
     if (!result) return res.status(404).json({ error: "Producto no encontrado." });
-    // Las activaciones y los precios manuales deben verse en la próxima visita.
-    res.set("Cache-Control", "no-store");
+    catalogCacheHeader(res, 60, 60);
     res.json(result);
   } catch (err) {
     next(err);

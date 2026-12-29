@@ -25,6 +25,11 @@ function safePage(value) {
 }
 
 async function trackPageView(req, res, next) {
+  // Sampling happens at the sender; sampling twice would undercount again.
+  const rate = req.body?.sampleRate;
+  if (rate !== undefined && (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0 || rate > 1)) {
+    return res.status(400).json({ error: "Tasa de muestreo inválida." });
+  }
   try {
     await analyticsRepository.recordPageView(safePage(req.body?.page));
     res.status(204).send();

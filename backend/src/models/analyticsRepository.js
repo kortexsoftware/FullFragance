@@ -9,8 +9,46 @@ function monthKey(value = new Date()) {
   return dateKey(value).slice(0, 7);
 }
 
-async function recordPageView(page) {
-  await query("INSERT INTO analytics_events (event_type, page) VALUES ($1, $2)", ["page_view", page]);
+// Group concurrent visits without acknowledging an event before persistence.
+let pendingViews = [];
+let flushTimer = null;
+const writesInFlight = new Set();
+
+async function flushPageViews() {
+  clearTimeout(flushTimer);
+  flushTimer = null;
+  const batch = pendingViews;
+  pendingViews = [];
+  if (batch.length) {
+    const write = Promise.resolve().then(() => query(
+      "INSERT INTO analytics_events (event_type, page) SELECT 'page_view', unnest($1::text[])",
+      [batch.map(event => event.page)]
+    )).then(() => {
+      for (const event of batch) event.resolve();
+    }, error => {
+      for (const event of batch) event.reject(error);
+      throw error;
+    });
+    writesInFlight.add(write);
+    write.then(() => writesInFlight.delete(write), () => writesInFlight.delete(write));
+  }
+  // Shutdown also waits for batches whose timer already fired.
+  await Promise.all([...writesInFlight]);
+}
+
+function scheduleFlush() { void flushPageViews().catch(() => { /* Requests receive the write failure. */ }); }
+
+function recordPageView(page) {
+  if (writesInFlight.size >= 4) {
+    const error = new Error("Analytics ocupado.");
+    error.status = 503;
+    return Promise.reject(error);
+  }
+  return new Promise((resolve, reject) => {
+    pendingViews.push({ page, resolve, reject });
+    if (pendingViews.length >= 100) scheduleFlush();
+    else if (!flushTimer) flushTimer = setTimeout(scheduleFlush, 25);
+  });
 }
 
 async function recordOutboundClick({ store, productId, page }) {
@@ -172,4 +210,4 @@ async function setReportedAdRevenue(revenue) {
   clearMetricsCache();
 }
 
-module.exports = { recordPageView, recordOutboundClick, getDashboardMetrics, setReportedAdRevenue, clearMetricsCache };
+module.exports = { recordPageView, flushPageViews, recordOutboundClick, getDashboardMetrics, setReportedAdRevenue, clearMetricsCache };

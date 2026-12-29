@@ -11,6 +11,7 @@ function stubModule(relativePath, exports) {
 
 const events = [];
 const observationEvents = [];
+const invalidatedProducts = [];
 stubModule('src/data/ownOffersDatabase', {
   startRun: async () => observationEvents.push('start'),
   stagePage: async (_job, products) => observationEvents.push(products.map(p => p.sku)),
@@ -23,7 +24,7 @@ stubModule("src/data/catalogDatabase", {
   replaceProducts: (...args) => replaceImpl(...args),
 });
 stubModule("src/models/catalogRepository", {
-  invalidateCatalogCache: () => events.push("invalidate"),
+  invalidateCatalogCache: (source, products) => { events.push("invalidate"); invalidatedProducts.push({ source, products }); },
 });
 stubModule("src/services/parisScraper", {
   scrapeDirectCatalogPage: async (page) => ({
@@ -76,6 +77,8 @@ test("sincronización completa del catálogo", async (t) => {
     // La caché del catálogo se invalida solo con los datos ya guardados.
     assert.deepEqual(events, ["replace:start", "replace:end:paris-cl:2", "invalidate"]);
     assert.deepEqual(observationEvents, ['start', ['sku-1'], ['sku-2'], 'finish']);
+    assert.equal(invalidatedProducts.at(-1).source, "paris-cl");
+    assert.deepEqual(invalidatedProducts.at(-1).products.map(product => product.sku), ["sku-1", "sku-2"]);
   });
 
   await t.test("marca el job como fallido si no se pudo guardar el catálogo", async () => {

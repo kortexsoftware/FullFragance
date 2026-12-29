@@ -6,6 +6,7 @@ function errorHandler(err, req, res, next) {
   console.error(err);
   const status = err.status || 500;
   const safeMessage = status >= 500 ? "Error interno del servidor." : (err.message || "Solicitud inválida.");
+  res.set("Cache-Control", "private, no-store");
   res.status(status).json({ error: safeMessage });
 }
 

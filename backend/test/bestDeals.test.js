@@ -20,7 +20,7 @@ test('ahorro conservador, stock, precios atípicos y una oferta por tienda', () 
 
 test('mantiene la forma pública, ordena y ofrece alternativa sin ahorros inventados', async t => {
   const original = repository.getProducts;
-  t.after(() => { repository.getProducts = original; });
+  t.after(() => { repository.getProducts = original; repository.invalidateCatalogCache(); });
   const product = (id, prices) => ({ id, available: true, basePrice: prices[0], offers: offers(prices) });
   repository.getProducts = async () => [product('placeholder', [84900, 315000]), product('real', [84900, 96900, 315000])];
   const [deal] = await getBestDeals();
@@ -28,7 +28,21 @@ test('mantiene la forma pública, ordena y ofrece alternativa sin ahorros invent
   assert.deepEqual(Object.keys(deal).sort(), ['product', 'minPrice', 'maxPrice', 'savings', 'savingsPct'].sort());
   assert.equal(deal.savings, deal.maxPrice - deal.minPrice);
   repository.getProducts = async () => [product('placeholder', [84900, 315000])];
+  repository.invalidateCatalogCache('silk-cl');
   const [fallback] = await getBestDeals();
   assert.equal(fallback.savings, 0);
   assert.equal(fallback.maxPrice, fallback.minPrice);
+});
+
+test('reutiliza el cálculo y se renueva después de un scraper', async t => {
+  let reads = 0;
+  const original = repository.getProducts;
+  t.after(() => { repository.getProducts = original; repository.invalidateCatalogCache(); });
+  repository.getProducts = async () => { reads++; return []; };
+  repository.invalidateCatalogCache();
+  await Promise.all([getBestDeals(), getBestDeals(), getBestDeals()]);
+  assert.equal(reads, 1);
+  repository.invalidateCatalogCache('silk-cl');
+  await getBestDeals();
+  assert.equal(reads, 2);
 });

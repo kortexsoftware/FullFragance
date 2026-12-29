@@ -41,7 +41,7 @@ async function save(req, res, next) {
       }
       entry.productId = product.id;
     }
-    const saved = await repository.save(entry);
+    const saved = await repository.save(entry, { previousProductId: current?.productId });
     res.status(current ? 200 : 201).json({ link: saved });
   } catch (error) { next(error); }
 }

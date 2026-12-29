@@ -5,6 +5,11 @@ const { ripleyUserAgent, ripleyRequestTimeoutMs } = require("../config/env");
 const execFileAsync = promisify(execFile);
 const IMAGE_HOSTS = new Set(["rimage.ripley.cl", "home.ripley.cl"]);
 let activeDownloads = 0;
+const { createTtlCache } = require("../utils/ttlCache");
+const imageCache = createTtlCache({
+  ttlMs: 86400000, maxEntries: 32, maxBytes: 20 * 1024 * 1024,
+  sizeOf: image => image.buffer.length,
+});
 
 function safeImageUrl(value) {
   if (typeof value !== "string" || value.length > 2048) return null;
@@ -40,62 +45,71 @@ async function ripleyImage(req, res, next) {
     if (!targetUrls.length) {
       return res.status(400).json({ error: "Se requiere un SKU o una URL de imagen de Ripley válida." });
     }
-    if (activeDownloads >= 4) {
-      res.set("Retry-After", "5");
-      return res.status(503).json({ error: "Servicio de imágenes ocupado. Reintenta en unos segundos." });
-    }
-
-    let stdoutBuffer = null;
-    let contentType = "image/jpeg";
-
-    for (const targetUrl of targetUrls) {
-      activeDownloads += 1;
-      try {
-        const { stdout } = await execFileAsync("curl", [
-          "--disable",
-          "--fail",
-          "--proto", "=https",
-          "--max-filesize", "5242880",
-          "--connect-timeout", "5",
-          "--compressed",
-          "--silent",
-          "--show-error",
-          "--max-time",
-          String(Math.ceil(ripleyRequestTimeoutMs / 1000)),
-          "--user-agent",
-          ripleyUserAgent,
-          "--header",
-          "Referer: https://simple.ripley.cl/",
-          targetUrl,
-        ], { encoding: "buffer", maxBuffer: 5 * 1024 * 1024, timeout: ripleyRequestTimeoutMs + 1000 });
-
-        const jpeg = stdout?.[0] === 0xff && stdout?.[1] === 0xd8 && stdout?.[2] === 0xff;
-        const png = stdout?.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-        const webp = stdout?.subarray(0, 4).toString() === "RIFF" && stdout?.subarray(8, 12).toString() === "WEBP";
-        if (jpeg || png || webp) {
-          stdoutBuffer = stdout;
-          contentType = webp ? "image/webp" : png ? "image/png" : "image/jpeg";
-          break;
-        }
-      } catch {
-        // Probar siguiente URL candidata
-      } finally {
-        activeDownloads -= 1;
-      }
-    }
-
-    if (!stdoutBuffer) {
-      return res.status(404).json({ error: "Imagen Ripley no disponible." });
-    }
-
+    const image = await imageCache.getOrLoad(JSON.stringify(targetUrls), () => downloadImage(targetUrls));
     res.set({
-      "Content-Type": contentType,
-      "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+      "Content-Type": image.contentType,
+      "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400",
     });
-    res.send(stdoutBuffer);
+    res.send(image.buffer);
   } catch (error) {
+    if (error.status === 503) res.set("Retry-After", "5");
     next(error);
   }
+}
+
+async function downloadImage(targetUrls) {
+  if (activeDownloads >= 4) {
+    const error = new Error("Servicio de imágenes ocupado. Reintenta en unos segundos.");
+    error.status = 503;
+    throw error;
+  }
+
+  let stdoutBuffer = null;
+  let contentType = "image/jpeg";
+
+  for (const targetUrl of targetUrls) {
+    activeDownloads += 1;
+    try {
+      const { stdout } = await execFileAsync("curl", [
+        "--disable",
+        "--fail",
+        "--proto", "=https",
+        "--max-filesize", "5242880",
+        "--connect-timeout", "5",
+        "--compressed",
+        "--silent",
+        "--show-error",
+        "--max-time",
+        String(Math.ceil(ripleyRequestTimeoutMs / 1000)),
+        "--user-agent",
+        ripleyUserAgent,
+        "--header",
+        "Referer: https://simple.ripley.cl/",
+        targetUrl,
+      ], { encoding: "buffer", maxBuffer: 5 * 1024 * 1024, timeout: ripleyRequestTimeoutMs + 1000 });
+
+      const jpeg = stdout?.[0] === 0xff && stdout?.[1] === 0xd8 && stdout?.[2] === 0xff;
+      const png = stdout?.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      const webp = stdout?.subarray(0, 4).toString() === "RIFF" && stdout?.subarray(8, 12).toString() === "WEBP";
+      if (jpeg || png || webp) {
+        stdoutBuffer = stdout;
+        contentType = webp ? "image/webp" : png ? "image/png" : "image/jpeg";
+        break;
+      }
+    } catch {
+      // Probar siguiente URL candidata
+    } finally {
+      activeDownloads -= 1;
+    }
+  }
+
+  if (!stdoutBuffer) {
+    const error = new Error("Imagen Ripley no disponible.");
+    error.status = 404;
+    throw error;
+  }
+
+  return { buffer: stdoutBuffer, contentType };
 }
 
 module.exports = { ripleyImage, safeImageUrl };

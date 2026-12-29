@@ -98,7 +98,7 @@ async function run(job) {
     job.singleStore = singles?.length ?? null;
     await replaceProducts(job.source, keep, singles ? { singles } : undefined);
     job.saveDurationMs = Date.now() - saveStarted;
-    invalidateCatalogCache(job.source);
+    invalidateCatalogCache(job.source, keep);
     await ownOffers.finishRun(job);
     job.status = "completed";
   } catch (error) {

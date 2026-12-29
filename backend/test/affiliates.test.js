@@ -91,6 +91,20 @@ test("editar enlaces de la semilla persiste reemplazos individuales sin duplicar
   metadata.clear();
 });
 
+test("guardar un enlace, activación o precio manual invalida las cachés de precios", async () => {
+  const { bestDealsCache, historyCache } = require("../src/models/priceCaches");
+  for (const change of [{ active: true }, { active: false }, { manualPrice: 25000 }]) {
+    bestDealsCache.clear();
+    historyCache.clear();
+    await bestDealsCache.getOrLoad("deals", () => "old");
+    await historyCache.getOrLoad(product.id, () => "old");
+    await repository.save({ ...seed[0], ...change });
+    assert.equal(await bestDealsCache.getOrLoad("deals", () => "fresh"), "fresh");
+    assert.equal(await historyCache.getOrLoad(product.id, () => "fresh"), "fresh");
+  }
+  metadata.clear();
+});
+
 test("rutas admin, edición, precio manual y detalle fuera del ranking", async () => {
   const server = http.createServer(app);
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -118,7 +132,7 @@ test("rutas admin, edición, precio manual y detalle fuera del ranking", async (
       assert.equal((await call("/affiliates/admin", "POST", { ...valid, affiliateUrl: "https://meli.la/Other", ...bad }, "admin")).status, 400);
     }
     const detail = await call(`/prices/${product.id}`);
-    assert.equal(detail.headers.get("cache-control"), "no-store");
+    assert.equal(detail.headers.get("cache-control"), "public, max-age=60, stale-while-revalidate=60");
     const data = await detail.json();
     assert.equal(data.minPrice, 30000); assert.equal(data.prices.length, 1);
     assert.equal(data.affiliateLinks.length, 1); assert.equal(data.affiliateLinks[0].manualPrice, 1000);

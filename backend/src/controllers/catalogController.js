@@ -5,8 +5,8 @@ const { getPriceDrops } = require("../models/priceDrops");
 
 // El catálogo se refresca por cron cada varias horas, así que el navegador y el
 // CDN pueden servirlo sin volver a golpear el backend durante la navegación.
-function catalogCacheHeader(res) {
-  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+function catalogCacheHeader(res, maxAge = 60, staleWhileRevalidate = 300) {
+  res.set("Cache-Control", `public, max-age=${maxAge}, stale-while-revalidate=${staleWhileRevalidate}`);
 }
 
 async function listNotes(_req, res, next) {
@@ -39,7 +39,7 @@ async function featuredProducts(_req, res, next) {
         return comparison || first.basePrice - second.basePrice;
       })
       .slice(0, 10);
-    catalogCacheHeader(res);
+    catalogCacheHeader(res, 3600);
     res.json({ products });
   } catch (err) {
     next(err);
@@ -50,9 +50,8 @@ async function dealOfDay(_req, res, next) {
   try {
     const best = (await getBestDeals())[0];
 
+    catalogCacheHeader(res, 3600);
     if (!best) return res.json({ deal: null });
-
-    catalogCacheHeader(res);
     res.json({
       deal: best.product,
       minPrice: best.minPrice,
@@ -68,7 +67,7 @@ async function dealOfDay(_req, res, next) {
 async function dealsOfDay(_req, res, next) {
   try {
     const deals = await getBestDeals();
-    catalogCacheHeader(res);
+    catalogCacheHeader(res, 3600);
     res.json({
       deals: deals.map(({ product, minPrice, maxPrice, savings, savingsPct }) => ({
         deal: product,
@@ -87,7 +86,7 @@ async function dealsOfDay(_req, res, next) {
 async function priceDrops(_req, res, next) {
   try {
     const drops = await getPriceDrops();
-    catalogCacheHeader(res);
+    catalogCacheHeader(res, 3600);
     res.json({ drops });
   } catch (err) {
     next(err);
