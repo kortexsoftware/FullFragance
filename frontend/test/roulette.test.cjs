@@ -55,6 +55,9 @@ test("la consulta de la ruleta es pública y se renueva con el catálogo y los e
   assert.deepEqual(await api.roulettePool("budget=low"), [{ id: "a" }]);
   assert.match(calls[0].url, /\/catalog\/roulette\?budget=low$/);
   assert.deepEqual(calls[0].next, { revalidate: 300, tags: ["catalog", "home"] });
+  // Next usa el menor plazo de la ruta: la página pide el suyo para durar una hora.
+  await api.roulettePool("budget=low", 3600);
+  assert.equal(calls[1].next.revalidate, 3600);
 });
 
 test("la lista de la ruleta pone Mercado Libre primero, sin etiqueta de afiliado", () => {

@@ -147,7 +147,7 @@ export const api = {
   priceDrops: () => request<{ drops: import("./types").PriceDrop[] }>("/catalog/price-drops", { next: { revalidate: 3600 } }).then(data => data.drops),
   // Grupo al azar por combinación de filtros: los giros se resuelven en el navegador.
   // 300 s, igual que el Cache-Control del backend.
-  roulettePool: (query: string) => request<{ total: number; items: import("./types").RouletteItem[] }>(`/catalog/roulette?${query}`, { authenticated: false, next: { revalidate: 300 } }).then(data => data.items),
+  roulettePool: (query: string, revalidate = 300) => request<{ total: number; items: import("./types").RouletteItem[] }>(`/catalog/roulette?${query}`, { authenticated: false, next: { revalidate } }).then(data => data.items),
   dealOfDay: () => request<{ deal: import("./types").ApiProduct; minPrice: number; maxPrice: number; savings: number; savingsPct: number }>("/catalog/deal-of-day", { next: { revalidate: 3600 } }),
   syncFalabellaPerfumes: () => request<{ job: SyncJob }>("/scrapers/falabella/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
   syncRipleyPerfumes: () => request<{ job: SyncJob }>("/scrapers/ripley/sync-perfumes", { method: "POST", body: JSON.stringify({ fullCatalog: true }) }),
