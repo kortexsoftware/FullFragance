@@ -13,7 +13,7 @@ export function OptionalSessionProvider({ children }: { children: React.ReactNod
     if (!session.hasToken()) return;
     api.me()
       .then(setUser)
-      .catch(() => session.clear());
+      .catch(session.clearIfRejected);
   }, []);
 
   return (

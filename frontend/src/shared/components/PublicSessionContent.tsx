@@ -11,7 +11,7 @@ export function PublicSessionContent({ children }: { children: React.ReactNode }
     if (!session.hasToken()) return;
     api.me()
       .then(setUser)
-      .catch(() => session.clear());
+      .catch(session.clearIfRejected);
   }, []);
 
   // La sesión es opcional: se monta como invitado y se reemplaza sólo si el

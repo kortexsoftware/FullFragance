@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const { getRecommendationsForUser } = require("../models/recommendationService");
 const { getOlfactoryNotes, getProductById } = require("../models/catalogRepository");
 const { isPlainObject, normalizedName, validPassword } = require("../utils/validation");
+const trustedDevices = require("../models/trustedDeviceRepository");
 const { signToken } = require("../utils/jwt");
 
 async function updateProfile(req, res, next) {
@@ -44,6 +45,8 @@ async function changePassword(req, res, next) {
       return res.status(400).json({ error: "La nueva contraseña debe ser diferente de la actual." });
     }
 
+    // Revoked first: if this fails the password stays unchanged and can be retried.
+    await trustedDevices.revokeAll(user.id, "cambio de contraseña");
     await userRepository.updatePassword(user.id, await bcrypt.hash(newPassword, 12));
     const sessionVersion = await userRepository.invalidateSessions(user.id);
     res.json({ message: "Contraseña actualizada correctamente.", token: signToken({ sub: user.id, sv: sessionVersion, ...(req.sessionMfa ? { mfa: true } : {}) }) });

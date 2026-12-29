@@ -22,6 +22,16 @@ Validado el 11 de diciembre de 2026. Rama: `security/admin-login-mfa`, creada de
 - Se conservan los últimos 500 fallos en `app_metadata`, con fecha, correo, `req.ip` y motivo, sin contraseñas, códigos ni tokens. `GET /api/auth/failed-attempts` exige sesión administrativa con MFA. El panel `/admin/monitoreo` permite consultar y actualizar esta lista.
 - Ya existían `robots: { index: false, follow: false }` en `frontend/src/app/admin/layout.tsx` y `Disallow: /admin` en `frontend/src/app/robots.ts`. Se verificaron y se conservaron.
 
+## Dispositivos de confianza y duración de la sesión
+
+- Al ingresar un código correcto se puede marcar «Recordar este dispositivo por 30 días». El backend crea un token aleatorio de 256 bits y guarda en `trusted_devices` solo su hash SHA-256, con usuario, fechas de creación, vencimiento y último uso, y una etiqueta como «Chrome en Windows».
+- El token viaja en la cookie `__Host-fullfragance_device`: `HttpOnly`, `Secure`, `SameSite=Strict`, 30 días. El proxy `/session-api` nunca lo entrega a la página y solo lo reenvía a las rutas de acceso.
+- Mientras sea válido reemplaza el código, nunca la contraseña (o el acceso con Google). Usarlo no extiende los 30 días. No sirve para otra cuenta ni evita inscribir un autenticador.
+- Se olvidan todos los dispositivos al cambiar la contraseña, al inscribir un autenticador nuevo o con «Cerrar en todos los dispositivos» en `/admin/seguridad`, que además cierra las demás sesiones. Cerrar sesión no olvida el dispositivo.
+- La sesión administrativa dura 24 horas, sin depender de `JWT_EXPIRES_IN`, y sobrevive al cierre del navegador. No hay renovación automática: después se pide la contraseña.
+- El panel solo cierra la sesión si el servidor la rechaza (401 o 404). Un corte, un 429 o el servidor despertando muestran «Reintentar». Antes cualquier error cerraba la sesión y obligaba a repetir el código.
+- La tabla se crea sola al iniciar el backend. Desplegar primero Render y después el frontend.
+
 ## Variables y despliegue
 
 | Variable | Lugar | Valor / configuración |

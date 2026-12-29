@@ -1,8 +1,14 @@
 const jwt = require("jsonwebtoken");
 const { jwtSecret, jwtExpiresIn } = require("../config/env");
 
+// Administrative sessions last one day whatever JWT_EXPIRES_IN says: a
+// short value there would ask for the second factor again every few minutes.
+const ADMIN_SESSION_EXPIRES_IN = "24h";
+
 function signToken(payload) {
-  return jwt.sign({ ...payload, version: 2 }, jwtSecret, { expiresIn: jwtExpiresIn, algorithm: "HS256" });
+  return jwt.sign({ ...payload, version: 2 }, jwtSecret, {
+    expiresIn: payload.mfa === true ? ADMIN_SESSION_EXPIRES_IN : jwtExpiresIn, algorithm: "HS256",
+  });
 }
 
 function verifyToken(token) {

@@ -8,6 +8,7 @@ const { isPlainObject, normalizedEmail, normalizedName, validPassword } = requir
 const googleClient = new OAuth2Client();
 const securityRepository = require("../models/loginSecurityRepository");
 const security = require("../services/loginSecurity");
+const trustedDevices = require("../models/trustedDeviceRepository");
 // A missing user still pays the same bcrypt cost as an account with a password.
 const dummyPasswordHash = bcrypt.hashSync("comparación-de-credenciales-inexistentes", 12);
 
@@ -16,6 +17,9 @@ function sendResult(res, result) {
   if (result.retryAfter) res.set("Retry-After", String(result.retryAfter));
   return res.status(result.status).json(result.body);
 }
+
+// The frontend proxy keeps this token in an HttpOnly cookie and forwards it here.
+function deviceToken(req) { return req.headers?.["x-trusted-device"]; }
 
 async function register(req, res, next) {
   try {
@@ -58,7 +62,7 @@ async function login(req, res, next) {
           reason: "Contraseña inválida", captchaRequired: state.password.failures >= 3 && security.turnstileEnabled() };
       }
       security.reset(state.password);
-      if (user.role === "admin") return security.beginSecondFactor(user, state);
+      if (user.role === "admin") return security.secondFactor(user, state, deviceToken(req));
       return { status: 200, body: { token: signToken({ sub: user.id, sv: user.sessionVersion }), user: userRepository.toPublic(user) } };
     });
     if (result.reason) await securityRepository.recordFailure(email, req.ip, result.reason);
@@ -96,7 +100,7 @@ async function googleAuth(req, res, next) {
       picture: payload.picture || null,
     });
     if (user.role === "admin") {
-      return sendResult(res, await securityRepository.withAccount(email, state => security.beginSecondFactor(user, state)));
+      return sendResult(res, await securityRepository.withAccount(email, state => security.secondFactor(user, state, deviceToken(req))));
     }
     res.json({ token: signToken({ sub: user.id, sv: user.sessionVersion }), user: userRepository.toPublic(user) });
   } catch (err) {
@@ -132,11 +136,18 @@ async function verifyTotp(req, res, next) {
         return { status: 401, body: { error: "El acceso pendiente ya no es válido." } };
       }
       const completed = security.completeSecondFactor(user, state, pending, req.body.code);
+      // A newly enrolled authenticator starts without devices trusted by the previous one.
+      if (completed?.status === 200 && pending.enrollmentSecret) await trustedDevices.revokeAll(user.id, "nuevo autenticador");
       if (completed) return completed;
       security.fail(state.totp);
       return { ...(security.waiting(state.totp) || { status: 401, body: { error: "Código de verificación inválido." } }), reason: "Código TOTP o recuperación inválido" };
     });
     if (result.reason) await securityRepository.recordFailure(pending.email, req.ip, result.reason);
+    if (result.status === 200 && req.body.rememberDevice === true) {
+      // The code is already consumed: a storage failure must not lose the session.
+      try { result.body.trustedDeviceToken = await trustedDevices.create(pending.sub, req.headers?.["user-agent"]); }
+      catch (err) { console.error("[trusted-device] No se pudo recordar el dispositivo:", err.message); }
+    }
     return sendResult(res, result);
   } catch (err) { next(err); }
 }
@@ -146,4 +157,18 @@ async function failedAttempts(_req, res, next) {
   catch (err) { next(err); }
 }
 
-module.exports = { register, login, me, googleAuth, logout, verifyTotp, failedAttempts };
+async function listTrustedDevices(req, res, next) {
+  try { res.set("Cache-Control", "no-store").json({ devices: await trustedDevices.list(req.userId, deviceToken(req)) }); }
+  catch (err) { next(err); }
+}
+
+// Forgets every trusted device and closes every session except the one asking.
+async function revokeTrustedDevices(req, res, next) {
+  try {
+    const revoked = await trustedDevices.revokeAll(req.userId, "cierre en todos los dispositivos");
+    const sessionVersion = await userRepository.invalidateSessions(req.userId);
+    res.set("Cache-Control", "no-store").json({ revoked, token: signToken({ sub: req.userId, sv: sessionVersion, mfa: true }) });
+  } catch (err) { next(err); }
+}
+
+module.exports = { register, login, me, googleAuth, logout, verifyTotp, failedAttempts, listTrustedDevices, revokeTrustedDevices };

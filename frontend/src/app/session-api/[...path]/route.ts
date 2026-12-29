@@ -5,6 +5,19 @@ import { isPublicGet, PRIVATE_CACHE_HEADERS, proxyCacheControl, proxyVary } from
 const production = process.env.NODE_ENV === "production";
 const cookieName = production ? "__Host-fullfragance_session" : "fullfragance_session";
 const cookieOptions = { httpOnly: true, secure: production, sameSite: "lax" as const, path: "/" };
+// Trusted device: it only replaces the MFA code of an admin login. The browser
+// never exposes it to scripts and it is forwarded to no route outside auth.
+const deviceCookieName = production ? "__Host-fullfragance_device" : "fullfragance_device";
+const deviceCookieOptions = { ...cookieOptions, sameSite: "strict" as const, maxAge: 30 * 24 * 60 * 60 };
+
+// Admin (MFA) sessions survive closing the browser until the token expires.
+// The rest keep a browser-session cookie. The API still validates the token.
+function sessionMaxAge(token: string) {
+  try {
+    const { mfa, exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+    return mfa === true && Number.isFinite(exp) ? { maxAge: Math.max(0, Math.floor(exp - Date.now() / 1000)) } : {};
+  } catch { return {}; }
+}
 
 function clearCookies(response: NextResponse) {
   response.cookies.set(cookieName, "", { ...cookieOptions, maxAge: 0 });
@@ -53,6 +66,10 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   if (token && !publicGet) headers.set("Authorization", `Bearer ${token}`);
   // El IP de una visita no forma parte de una respuesta pública compartida.
   if (publicGet) headers.delete("X-Internal-Client-IP");
+  const deviceToken = request.cookies.get(deviceCookieName)?.value;
+  if (deviceToken && ["auth/login", "auth/google", "auth/trusted-devices"].includes(endpoint)) headers.set("X-Trusted-Device", deviceToken);
+  // Only used to label the device ("Chrome en Windows") in the admin list.
+  if (endpoint === "auth/totp") headers.set("User-Agent", request.headers.get("user-agent") ?? "");
   const logout = endpoint === "auth/logout" && request.method === "POST";
   try {
     const upstream = await fetch(`${base.replace(/\/$/, "")}/${endpoint}${new URL(request.url).search}`, {
@@ -61,7 +78,8 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     });
     const data = upstream.status === 204 ? null : await upstream.json();
     const sessionToken = data?.token;
-    if (data && typeof data === "object") delete data.token;
+    const newDeviceToken = data?.trustedDeviceToken;
+    if (data && typeof data === "object") { delete data.token; delete data.trustedDeviceToken; }
     const response = new NextResponse(data === null ? null : JSON.stringify(data), {
       status: upstream.status,
       headers: { "Content-Type": "application/json", "Cache-Control": proxyCacheControl(publicPath, request.method, request.headers, upstream), Vary: proxyVary(upstream) },
@@ -71,10 +89,18 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
       if (value) response.headers.set(name, value);
     }
     if (upstream.ok && typeof sessionToken === "string" &&
-        ["auth/login", "auth/totp", "auth/register", "auth/google", "users/me/password"].includes(endpoint)) {
-      response.cookies.set(cookieName, sessionToken, cookieOptions);
+        ["auth/login", "auth/totp", "auth/register", "auth/google", "users/me/password", "auth/trusted-devices"].includes(endpoint)) {
+      const options = { ...cookieOptions, ...sessionMaxAge(sessionToken) };
+      response.cookies.set(cookieName, sessionToken, options);
       // Non-secret UI hint only. The API always validates the HttpOnly token.
-      response.cookies.set("fullfragance_session_present", "1", { ...cookieOptions, httpOnly: false });
+      response.cookies.set("fullfragance_session_present", "1", { ...options, httpOnly: false });
+    }
+    if (upstream.ok && endpoint === "auth/totp" && typeof newDeviceToken === "string") {
+      response.cookies.set(deviceCookieName, newDeviceToken, deviceCookieOptions);
+    }
+    // Both actions revoke every trusted device on the server.
+    if (upstream.ok && ((endpoint === "auth/trusted-devices" && request.method === "DELETE") || endpoint === "users/me/password")) {
+      response.cookies.set(deviceCookieName, "", { ...deviceCookieOptions, maxAge: 0 });
     }
     if (logout || (upstream.ok && endpoint === "users/me" && request.method === "DELETE") ||
         (endpoint === "auth/me" && upstream.status === 401)) clearCookies(response);
