@@ -284,6 +284,7 @@ async function initDatabase() {
       await p.query(fs.readFileSync(path.join(__dirname, "../../scripts/migrations/002-own-offers.sql"), "utf8"));
       await p.query(fs.readFileSync(path.join(__dirname, "../../scripts/migrations/003-own-history-search.sql"), "utf8"));
       await p.query(fs.readFileSync(path.join(__dirname, "../../scripts/migrations/004-trusted-devices.sql"), "utf8"));
+      await p.query(fs.readFileSync(path.join(__dirname, "../../scripts/migrations/005-store-ratings.sql"), "utf8"));
 
       // Compatible con instalaciones creadas antes de la revocación de sesiones.
       await p.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0");

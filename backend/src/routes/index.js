@@ -21,6 +21,7 @@ router.use('/assistant', require('./assistantRoutes'));
 router.use("/scrapers", scraperRoutes);
 router.use("/analytics", analyticsRoutes);
 router.use("/reviews", reviewRoutes);
+router.use("/store-ratings", require("./storeRatingRoutes"));
 router.use("/season", seasonRoutes);
 router.use("/health", healthRoutes);
 router.use("/affiliates/admin", require("./affiliateRoutes"));
