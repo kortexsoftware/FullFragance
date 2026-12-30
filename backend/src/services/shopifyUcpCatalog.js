@@ -14,10 +14,13 @@ function createShopifyUcpCatalog({ label, origin, endpoint, assertUrl, normalize
   missingReason = "Sin coincidencia UCP en Fragancias",
   boundedRetry = false,
   loadBrandResolver,
+  skipCoveredBatches = false,
 }) {
   let lastRequestAt = 0;
   let retryAfterUntil = 0;
   let catalogSnapshot = null;
+  let terminalCooldownUntil = 0;
+  const rateLimitError = until => Object.assign(new Error(`${label} limitó temporalmente las solicitudes (HTTP 429).`), { retryAfterUntil: until });
   async function getBrandResolver() {
     try { return await loadBrandResolver?.(); }
     catch (error) { error.catalogMetadata = true; throw error; }
@@ -32,6 +35,8 @@ function createShopifyUcpCatalog({ label, origin, endpoint, assertUrl, normalize
   }
 
   async function waitForRateLimit() {
+    // A rejected long Retry-After must not occupy the queue on a later run.
+    if (terminalCooldownUntil > Date.now()) throw rateLimitError(terminalCooldownUntil);
     const min = Math.max(0, minDelayMs);
     const max = Math.max(min, maxDelayMs);
     const delay = min + Math.floor(Math.random() * (max - min + 1));
@@ -62,13 +67,16 @@ function createShopifyUcpCatalog({ label, origin, endpoint, assertUrl, normalize
     const seconds = Number(header);
     const retryAfterMs = header && Number.isFinite(seconds)
       ? seconds * 1000 : Date.parse(header || "") - Date.now();
-    const delay = Math.max(1000, Number.isFinite(retryAfterMs) ? retryAfterMs : boundedRetry ? 60000 : 30000 * (retryCount + 1));
+    const boundedWait = boundedRetry ? shopifyRetryDelayMs(header, retryCount, maxRetries) : null;
+    await response.body?.cancel();
+    if (boundedRetry && boundedWait === null) {
+      terminalCooldownUntil = Date.now() + Math.max(1000, Number.isFinite(retryAfterMs) ? retryAfterMs : 60000);
+      throw rateLimitError(terminalCooldownUntil);
+    }
+    const delay = boundedRetry ? boundedWait
+      : Math.max(1000, Number.isFinite(retryAfterMs) ? retryAfterMs : 30000 * (retryCount + 1));
     retryAfterUntil = Date.now() + delay;
     if (onRateLimit) await onRateLimit(retryAfterUntil);
-    await response.body?.cancel();
-    if (boundedRetry && shopifyRetryDelayMs(header, retryCount, maxRetries) === null) {
-      throw Object.assign(new Error(`${label} limitó temporalmente las solicitudes (HTTP 429).`), { retryAfterUntil });
-    }
     if (retryCount >= maxRetries) throw new Error(`${label} limitó temporalmente las solicitudes (HTTP 429).`);
     console.warn(`[${label}] HTTP 429: reintento ${retryCount + 1}/${maxRetries} en ${Math.ceil(delay / 1000)} s.`);
     await sleep(delay);
@@ -248,11 +256,15 @@ function createShopifyUcpCatalog({ label, origin, endpoint, assertUrl, normalize
             if (onProduct) await onProduct(url, result);
             snapshot.results.set(url, result);
           }
+          if (skipCoveredBatches && pending.every(url => snapshot.results.has(url))) break;
           if (!pagination.has_next_page) break;
           if (!pagination.cursor || cursors.has(pagination.cursor)) throw new Error(`${label} UCP devolvió un cursor ausente o repetido.`);
           cursor = pagination.cursor;
           cursors.add(cursor);
         } while (true);
+        // Some storefronts ignore available:false and already return all
+        // handles with their variants. The opposite filter adds nothing then.
+        if (skipCoveredBatches && pending.every(url => snapshot.results.has(url))) break;
       }
       for (const url of pending) {
         if (snapshot.results.has(url)) continue;
@@ -279,7 +291,15 @@ function createShopifyUcpCatalog({ label, origin, endpoint, assertUrl, normalize
   }
 
 
-  return { searchCatalog, sitemapLocations, getCatalogProductUrls, scrapeDirectCatalogPage, findProduct,
+  async function scrapeCatalogSample(maxProducts = 12) {
+    const limit = Math.min(Math.max(Number(maxProducts) || 12, 1), 24);
+    const resolveBrand = await getBrandResolver();
+    const data = await searchCatalog({ limit, categories, available: true });
+    // Preview is a bounded sample: no sitemap, cursor or opposite stock pass.
+    return data.products.filter(acceptProduct).slice(0, limit).map(product => normalizeProduct(product, resolveBrand));
+  }
+
+  return { searchCatalog, sitemapLocations, getCatalogProductUrls, scrapeDirectCatalogPage, scrapeCatalogSample, findProduct,
     isFragrance, waitForRateLimit, getBrandResolver };
 }
 
@@ -291,7 +311,7 @@ function ucpToShopifyProduct(product, resolveBrand = defaultBrandResolver) {
     // and descriptions never provide a fallback brand.
     title: product.title, vendor: product.vendor || product.brand?.name
       || (typeof product.brand === "string" ? product.brand : null) || resolveBrand(product.title),
-    body_html: product.description?.html || product.description?.text || product.description || "",
+    body_html: [product.description?.html, product.description?.text, product.description].find(value => typeof value === "string") || "",
     product_type: product.product_type, tags: product.tags, updated_at: product.updated_at,
     images: (product.media || []).filter(item => item.type === "image").map(item => ({ src: item.url })),
     variants: (product.variants || []).map(variant => ({
@@ -331,13 +351,14 @@ function createShopifyUcpFallback(ucp, { label, legacyPage, legacyProduct, norma
     }
   }
   async function scrapePerfumeCatalog(maxProducts = 12) {
-    const limit = Math.min(Math.max(Number(maxProducts) || 12, 1), PAGE_SIZE);
-    const products = [];
-    let totalPages = 1;
-    for (let page = 1; page <= totalPages && products.length < limit; page++) {
-      const batch = await scrapeDirectCatalogPage(page);
-      products.push(...batch.products);
-      totalPages = batch.totalPages;
+    const limit = Math.min(Math.max(Number(maxProducts) || 12, 1), 24);
+    let products;
+    try {
+      products = await ucp.scrapeCatalogSample(limit);
+    } catch (error) {
+      if (error.retryAfterUntil || error.catalogMetadata) throw error;
+      await ucp.waitForRateLimit?.();
+      products = (await legacyPage(1)).products;
     }
     return products.slice(0, limit).map(product => ({ url: product.url, ok: true, product }));
   }

@@ -146,7 +146,7 @@ const ucpCatalog = createShopifyUcpCatalog({
   userAgent: eliteUserAgent, minDelayMs: eliteMinDelayMs, maxDelayMs: eliteMaxDelayMs,
   requestTimeoutMs: eliteRequestTimeoutMs, maxRetries: scraperRateLimitRetries,
   acceptProduct: (product) => (product.collections || []).some(collection => collection.handle === "perfumes"),
-  boundedRetry: true, availabilityFilters: [false, true],
+  boundedRetry: true, skipCoveredBatches: true, availabilityFilters: [false, true],
   discardReason: "Fuera de la colección perfumes", missingReason: "Sin coincidencia UCP",
 });
 const { scrapeDirectCatalogPage, scrapeProduct, scrapePerfumeCatalog } = createShopifyUcpFallback(ucpCatalog, {

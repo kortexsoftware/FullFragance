@@ -33,6 +33,7 @@ const limited = () => new Response("{}", { status: 429, headers: { "retry-after"
 for (const store of STORES) {
   test(`${store}: una tienda que siempre responde 429 falla en vez de reintentar para siempre`, async (t) => {
     const calls = setup(t, limited);
+    delete require.cache[require.resolve(`../src/services/${store}Scraper`)];
     const { scrapeDirectCatalogPage } = require(`../src/services/${store}Scraper`);
     await assert.rejects(scrapeDirectCatalogPage(1), /HTTP 429/);
     // Paris prueba primero su API y después el listado HTML.
@@ -43,6 +44,7 @@ for (const store of STORES) {
 }
 
 test("un 429 pasajero se recupera respetando Retry-After", async (t) => {
+  delete require.cache[require.resolve("../src/services/silkScraper")];
   const calls = setup(t, (url, call) => {
     if (call === 1) return limited();
     if (url.endsWith("/sitemap.xml")) return new Response("<sitemapindex><loc>https://silkperfumes.cl/sitemap_products_1.xml</loc></sitemapindex>");
@@ -56,7 +58,7 @@ test("un 429 pasajero se recupera respetando Retry-After", async (t) => {
   });
   const { products } = await require("../src/services/silkScraper").scrapeDirectCatalogPage(1);
   assert.equal(products.length, 1);
-  assert.equal(calls(), 5);
+  assert.equal(calls(), 4);
   assert.ok(waits.includes(60000));
 });
 

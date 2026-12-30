@@ -145,7 +145,7 @@ const ucpCatalog = createShopifyUcpCatalog({
   loadBrandResolver: () => loadCatalogBrandResolver("leparis-cl"),
   userAgent: leparisUserAgent, minDelayMs: leparisMinDelayMs, maxDelayMs: leparisMaxDelayMs,
   requestTimeoutMs: leparisRequestTimeoutMs, maxRetries: scraperRateLimitRetries,
-  boundedRetry: true, availabilityFilters: [false, true],
+  boundedRetry: true, skipCoveredBatches: true, availabilityFilters: [false, true],
   discardReason: "Fuera de la colección perfumes", missingReason: "Sin coincidencia UCP",
 });
 const { scrapeDirectCatalogPage, scrapeProduct, scrapePerfumeCatalog } = createShopifyUcpFallback(ucpCatalog, {

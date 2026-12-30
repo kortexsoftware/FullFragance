@@ -66,6 +66,30 @@ for (const { store, brand, sku, price, size } of cases) {
   });
 }
 
+for (const { store } of cases) {
+  test(`${store}: la vista previa usa una sola muestra UCP y no recorre sitemaps ni cursores`, async (t) => {
+    t.mock.method(catalogDatabase, "listStoredBrands", async () => []);
+    const raw = require(`./fixtures/shopify-ucp/${store}.json`).result.structuredContent.products;
+    let calls = 0;
+    t.mock.method(global, "fetch", async (url, options) => {
+      calls++;
+      assert.ok(url.endsWith("/api/ucp/mcp"));
+      const { catalog } = JSON.parse(options.body).params.arguments;
+      assert.equal(catalog.query, "");
+      assert.equal(catalog.filters.available, true);
+      assert.equal(catalog.pagination.limit, 24);
+      assert.equal(catalog.pagination.cursor, undefined);
+      return Response.json({ result: { structuredContent: {
+        products: raw, pagination: { has_next_page: true, cursor: "must-not-be-followed" },
+      } } });
+    });
+    const products = await require(`../src/services/${store}Scraper`).scrapePerfumeCatalog(250);
+    assert.ok(products.length > 0);
+    assert.ok(products.length <= 24);
+    assert.equal(calls, 1);
+  });
+}
+
 test("Silk: Al Wataniah desconocida queda sin marca, nunca Todos los Productos", () => {
   const product = require("./fixtures/shopify-ucp/silk.json").result.structuredContent.products[0];
   assert.match(product.title, /^Al Wataniah /);
@@ -113,14 +137,37 @@ test("la ficha individual también prefiere la variante disponible", async (t) =
   assert.equal(result.variants[0].availability.available, true);
 });
 
-test("la vista previa sigue al lote siguiente si el primero queda fuera de la colección", async () => {
+test("la vista previa no amplía una muestra vacía al recorrido completo", async () => {
   const calls = [];
-  const api = createShopifyUcpFallback({ scrapeDirectCatalogPage: async page => {
-    calls.push(page);
-    return { products: page === 1 ? [] : [{ url: "https://example.test/products/perfume" }], totalPages: 2 };
-  } }, {});
-  assert.equal((await api.scrapePerfumeCatalog(1)).length, 1);
-  assert.deepEqual(calls, [1, 2]);
+  const api = createShopifyUcpFallback({
+    scrapeDirectCatalogPage: async () => { throw new Error("No full traversal for preview"); },
+    scrapeCatalogSample: async limit => { calls.push(limit); return []; },
+  }, {});
+  assert.deepEqual(await api.scrapePerfumeCatalog(12), []);
+  assert.deepEqual(calls, [12]);
+});
+
+test("no pide la pasada opuesta cuando la primera ya resuelve todos los handles", async (t) => {
+  const products = require("./fixtures/shopify-ucp/elite.json").result.structuredContent.products;
+  let calls = 0;
+  t.mock.method(global, "fetch", async () => {
+    calls++;
+    return Response.json({ result: { structuredContent: { products,
+      pagination: { has_next_page: true, cursor: "not-needed-after-coverage" } } } });
+  });
+  const batch = await client({ skipCoveredBatches: true }).scrapeDirectCatalogPage(1, { urls: products.map(product => product.url) });
+  assert.equal(batch.products.length, 2);
+  assert.equal(calls, 1);
+  assert.equal(batch.products.filter(product => product.available).length, 1);
+});
+
+test("descarta objetos de descripción desconocidos sin producir object Object", () => {
+  const product = require("./fixtures/shopify-ucp/elite.json").result.structuredContent.products[0];
+  for (const description of [null, {}, { summary: "not supported" }, { html: {} }, ["text"]]) {
+    assert.equal(ucpToShopifyProduct({ ...product, description }).body_html, "");
+  }
+  assert.equal(ucpToShopifyProduct({ ...product, description: { html: {}, text: "Plain text" } }).body_html, "Plain text");
+  assert.equal(ucpToShopifyProduct({ ...product, description: "A description" }).body_html, "A description");
 });
 
 test("un fallo en la segunda búsqueda no publica un lote parcial como completo", async (t) => {
@@ -169,4 +216,18 @@ test("un Retry-After mayor que el tope no provoca más solicitudes ni espera ant
     return true;
   });
   assert.equal(calls, 1);
+});
+
+test("un 429 terminal falla sin espera ni checkpoint y conserva un cooldown sin nuevas solicitudes", async (t) => {
+  let calls = 0;
+  let checkpoints = 0;
+  t.mock.method(global, "fetch", async () => {
+    calls++;
+    return new Response("rate limited", { status: 429, headers: { "retry-after": "3600" } });
+  });
+  const api = client({ boundedRetry: true });
+  await assert.rejects(api.searchCatalog({ onRateLimit: () => { checkpoints++; } }), /HTTP 429/);
+  await assert.rejects(api.searchCatalog(), /HTTP 429/);
+  assert.equal(calls, 1);
+  assert.equal(checkpoints, 0);
 });

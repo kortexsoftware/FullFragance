@@ -9,11 +9,14 @@ Alisha, Silk y Elite conservan la colección `perfumes`, comprobada en las
 colecciones del producto UCP. Le Paris conserva el catálogo público completo,
 como su antiguo `/collections/all/products.json`.
 
-Por cada lote se consultan ambos estados de disponibilidad. En UCP,
+Por cada lote se consultan ambos estados de disponibilidad si la primera
+respuesta aún no cubre todos los handles. En UCP,
 `filters.available: false` significa **sólo agotados**, no «incluir agotados».
 El [esquema oficial de Shopify](https://shopify.dev/ucp/schemas/2026-04-08/shopify_catalog.json) lo define como filtro, con `true` como valor por
 defecto. Una respuesta de agotados por sí sola deja fuera productos con stock.
-Avinari mantiene su comportamiento anterior en esta extracción; cambiar su
+Algunas tiendas, como Silk en las grabaciones, ignoran el filtro y devuelven
+ambos estados de una vez; en ese caso se omite la segunda pasada. Avinari
+mantiene su comportamiento anterior en esta extracción; cambiar su
 política de stock queda fuera de esta migración.
 
 Las respuestas se convierten al formato Shopify anterior y pasan por los mismos
@@ -201,3 +204,59 @@ Validación de esta mejora: backend 435 pruebas pasan, una omitida y ninguna
 fallida; frontend 175 pasan; build correcto. Lint mantiene únicamente el error
 previo permitido en `MonitoringSection.tsx:41`. El guardado protegido y el tope
 de HTTP 429 permanecen sin cambios.
+
+## Correcciones de la revisión de OpenCode
+
+La vista previa tiene un presupuesto independiente: una búsqueda UCP, con una
+muestra de hasta 24 productos (12 por defecto), sin cargar sitemap, recorrer
+lotes, seguir cursores ni consultar la disponibilidad opuesta. Conserva el
+filtro de colección. Por eso puede devolver menos productos que el límite
+pedido; no representa el catálogo completo. Si UCP falla, su respaldo lee sólo
+una página JSON, sin activar una sincronización completa. Los reintentos 429
+siguen acotados y no se incluyen en el presupuesto de una consulta exitosa.
+
+El catálogo completo omite una segunda pasada o un cursor pendiente si ya
+resolvió todos los handles del lote. No se supone que una tienda devuelva todo:
+se comprueba la cobertura real. Cuando faltan handles se conserva la búsqueda
+del otro estado. En las grabaciones, Silk devuelve todos los handles y variantes
+en la primera pasada, por lo que la segunda era redundante.
+
+| Tienda | Vista previa antes → ahora | Catálogo completo antes → ahora | Productos conservados |
+| --- | ---: | ---: | ---: |
+| Alisha | 7 → 1 | 33 → 33 | 2.330 |
+| Silk | 8 → 1 | 44 → 25 | 4.495 |
+| Elite | 11 → 1 | 69 → 69 | 1.419 |
+| Le Paris | 5 → 1 | 13 → 13 | 1.107 |
+
+Las cifras cuentan llamadas HTTP de catálogo y sitemap en reproducción sin
+red, sin errores ni reintentos, comparando el código de 09cc06e con el nuevo.
+El catálogo completo usa las respuestas exactas grabadas. La consulta pequeña
+nueva de vista previa no tenía una respuesta idéntica grabada: se simuló con
+productos públicos de las grabaciones para verificar su presupuesto, sin hacer
+una llamada nueva a la tienda. En esa muestra Elite conservó seis de doce
+productos al aplicar su colección; el resultado real puede variar por
+relevancia. Las pruebas comprueban que incluso con `has_next_page:true` la vista
+previa realiza una sola consulta, y que un lote completo no pide otro cursor.
+
+Se corrigieron también los dos menores: una descripción con forma desconocida
+se convierte en cadena vacía y sólo se aceptan `html`, `text` o descripción
+directa cuando son cadenas; así no se guarda `[object Object]`. Para HTTP 429
+acotado se evalúa primero el límite: un corte terminal no espera ni guarda un
+checkpoint de reintento. Conserva aparte el cooldown de la tienda y falla rápido
+ante nuevos intentos antes del `Retry-After`, sin ocupar la cola durante una
+espera de una hora ni adelantar solicitudes. El comportamiento de checkpoints
+de Avinari permanece igual.
+
+El fallo de `adminLoginSecurity.test.js:197` se reprodujo en una copia de
+`origin/main` (18784780585f2697041eb3643487587c4d178b34) y en esta rama: ambas
+fallan con `200 !== 401` en la línea 213 si el reloj avanza una franja TOTP de
+30 segundos antes de generar el último código. Con reloj fijo, el test pasa en
+`origin/main`. La prueba vuelve a generar un código tras un nuevo login y asume
+que sigue en la misma franja; si cambia de franja, el código es nuevo y válido.
+Los archivos de autenticación y esa prueba son idénticos a `origin/main`; no se
+modificaron. Es una intermitencia temporal previa, no una regresión de UCP.
+
+Validación final de la revisión: backend 442 pasan, una omitida y ninguna
+fallida; frontend 175 pasan; build correcto. Lint conserva sólo el error previo
+permitido en `MonitoringSection.tsx:41`. Se mantuvieron sin cambios el guard de
+corridas parciales y del 70 %, y el helper que fija el tope de reintentos 429.
