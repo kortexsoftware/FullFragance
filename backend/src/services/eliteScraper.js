@@ -1,3 +1,5 @@
+const { loadCatalogBrandResolver } = require("./shopifyBrandResolver");
+const { createShopifyUcpCatalog, ucpToShopifyProduct, createShopifyUcpFallback } = require("./shopifyUcpCatalog");
 const { stripHtml } = require("../utils/text");
 const { shopifyRetryDelayMs } = require("../utils/shopifyRateLimit");
 const {
@@ -124,7 +126,7 @@ function normalizeProduct(product) {
   };
 }
 
-async function scrapeDirectCatalogPage(page = 1) {
+async function scrapeLegacyCatalogPage(page = 1) {
   const data = await fetchJson(buildEliteCatalogPageUrl(page));
   const cards = Array.isArray(data.products) ? data.products : [];
   return {
@@ -135,7 +137,23 @@ async function scrapeDirectCatalogPage(page = 1) {
   };
 }
 
-async function scrapeProduct(productUrl) {
+const ucpCatalog = createShopifyUcpCatalog({
+  label: "Elite", origin: "https://www.eliteperfumes.cl",
+  endpoint: () => "https://www.eliteperfumes.cl/api/ucp/mcp",
+  assertUrl: assertEliteUrl,
+  normalizeProduct: (product, resolveBrand) => normalizeProduct(ucpToShopifyProduct(product, resolveBrand)),
+  loadBrandResolver: () => loadCatalogBrandResolver("elite-cl"),
+  userAgent: eliteUserAgent, minDelayMs: eliteMinDelayMs, maxDelayMs: eliteMaxDelayMs,
+  requestTimeoutMs: eliteRequestTimeoutMs, maxRetries: scraperRateLimitRetries,
+  acceptProduct: (product) => (product.collections || []).some(collection => collection.handle === "perfumes"),
+  boundedRetry: true, skipCoveredBatches: true, availabilityFilters: [false, true],
+  discardReason: "Fuera de la colección perfumes", missingReason: "Sin coincidencia UCP",
+});
+const { scrapeDirectCatalogPage, scrapeProduct, scrapePerfumeCatalog } = createShopifyUcpFallback(ucpCatalog, {
+  label: "elite", legacyPage: scrapeLegacyCatalogPage, legacyProduct: scrapeLegacyProduct, normalizeProduct,
+});
+
+async function scrapeLegacyProduct(productUrl) {
   const url = new URL(assertEliteUrl(productUrl));
   const match = url.pathname.match(/^\/products\/([^/]+?)(?:\.json)?$/i);
   if (!match) throw new Error("La URL debe apuntar a una ficha pública /products/{handle}.");
@@ -145,13 +163,6 @@ async function scrapeProduct(productUrl) {
 
 async function scrapeProductOrFallback(productUrl) {
   return { product: await scrapeProduct(productUrl), warning: null };
-}
-
-async function scrapePerfumeCatalog(maxProducts = 12) {
-  const limit = Math.min(Math.max(Number(maxProducts) || 12, 1), PAGE_SIZE);
-  const data = await fetchJson(buildEliteCatalogPageUrl(1, limit));
-  const products = (Array.isArray(data.products) ? data.products : []).slice(0, limit).map(normalizeProduct);
-  return products.map((product) => ({ url: product.url, ok: true, product }));
 }
 
 module.exports = {

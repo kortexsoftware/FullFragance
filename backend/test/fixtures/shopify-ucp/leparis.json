@@ -1,0 +1,229 @@
+{
+  "result": {
+    "structuredContent": {
+      "products": [
+        {
+          "id": "gid://shopify/Product/15065207210348",
+          "title": "Lattafa Yara Elixir 100ml",
+          "description": {
+            "html": ""
+          },
+          "url": "https://leparisparfums.com/products/lattafa-yara-elixir-100ml",
+          "handle": "lattafa-yara-elixir-100ml",
+          "price_range": {
+            "min": {
+              "amount": 26990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 26990,
+              "currency": "CLP"
+            }
+          },
+          "list_price_range": {
+            "min": {
+              "amount": 59990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 59990,
+              "currency": "CLP"
+            }
+          },
+          "variants": [
+            {
+              "id": "gid://shopify/ProductVariant/53399738646892",
+              "title": "Default Title",
+              "description": {
+                "html": ""
+              },
+              "price": {
+                "amount": 26990,
+                "currency": "CLP"
+              },
+              "list_price": {
+                "amount": 59990,
+                "currency": "CLP"
+              },
+              "availability": {
+                "available": true
+              },
+              "options": [
+                {
+                  "name": "Title",
+                  "label": "Default Title"
+                }
+              ],
+              "media": [
+                {
+                  "type": "image",
+                  "url": "https://cdn.shopify.com/s/files/1/0981/1735/3836/files/ac4c80_2d1e261ccd5b4d8c829a2e05dc970735_mv2.webp?v=1774377772",
+                  "alt_text": "Lattafa Yara Elixir 100ml"
+                }
+              ],
+              "requires": {
+                "shipping": true
+              }
+            }
+          ],
+          "options": [
+            {
+              "name": "Title",
+              "values": [
+                {
+                  "label": "Default Title"
+                }
+              ]
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "url": "https://cdn.shopify.com/s/files/1/0981/1735/3836/files/ac4c80_2d1e261ccd5b4d8c829a2e05dc970735_mv2.webp?v=1774377772",
+              "alt_text": "Lattafa Yara Elixir 100ml"
+            }
+          ],
+          "gift_card": false,
+          "collections": [
+            {
+              "id": "gid://shopify/Collection/636557066604",
+              "handle": "perfumes-arabes",
+              "title": "Perfumes Árabes",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/636742173036",
+              "handle": "perfumeria",
+              "title": "Todos los perfumes",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/636743156076",
+              "handle": "tienda-total",
+              "title": "Tienda total",
+              "description": {
+                "html": ""
+              }
+            }
+          ]
+        },
+        {
+          "id": "gid://shopify/Product/15065206751596",
+          "title": "Rabanne Invictus Victory Absolu 100ml",
+          "description": {
+            "html": ""
+          },
+          "url": "https://leparisparfums.com/products/rabanne-invictus-victory-absolu-100ml",
+          "handle": "rabanne-invictus-victory-absolu-100ml",
+          "price_range": {
+            "min": {
+              "amount": 119990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 119990,
+              "currency": "CLP"
+            }
+          },
+          "list_price_range": {
+            "min": {
+              "amount": 159990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 159990,
+              "currency": "CLP"
+            }
+          },
+          "variants": [
+            {
+              "id": "gid://shopify/ProductVariant/53399738089836",
+              "title": "Default Title",
+              "description": {
+                "html": ""
+              },
+              "price": {
+                "amount": 119990,
+                "currency": "CLP"
+              },
+              "list_price": {
+                "amount": 159990,
+                "currency": "CLP"
+              },
+              "availability": {
+                "available": false
+              },
+              "options": [
+                {
+                  "name": "Title",
+                  "label": "Default Title"
+                }
+              ],
+              "media": [
+                {
+                  "type": "image",
+                  "url": "https://cdn.shopify.com/s/files/1/0981/1735/3836/files/ac4c80_4531076be6d44f09a81e05747a9a848e_mv2.webp?v=1774378924",
+                  "alt_text": "Rabanne Invictus Victory Absolu 100ml"
+                }
+              ],
+              "requires": {
+                "shipping": true
+              }
+            }
+          ],
+          "options": [
+            {
+              "name": "Title",
+              "values": [
+                {
+                  "label": "Default Title"
+                }
+              ]
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "url": "https://cdn.shopify.com/s/files/1/0981/1735/3836/files/ac4c80_4531076be6d44f09a81e05747a9a848e_mv2.webp?v=1774378924",
+              "alt_text": "Rabanne Invictus Victory Absolu 100ml"
+            }
+          ],
+          "gift_card": false,
+          "collections": [
+            {
+              "id": "gid://shopify/Collection/636556935532",
+              "handle": "perfumes-disenador",
+              "title": "Perfumes Diseñador",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/636742173036",
+              "handle": "perfumeria",
+              "title": "Todos los perfumes",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/636743156076",
+              "handle": "tienda-total",
+              "title": "Tienda total",
+              "description": {
+                "html": ""
+              }
+            }
+          ]
+        }
+      ],
+      "pagination": {
+        "has_next_page": false
+      }
+    }
+  }
+}

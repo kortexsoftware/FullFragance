@@ -1,0 +1,97 @@
+[
+  {
+    "store": "alisha",
+    "title": "GRANDEUR TUBBEES COOKIES & CREAM EDP 50ML",
+    "brand": "Grandeur",
+    "storedBrands": []
+  },
+  {
+    "store": "silk",
+    "title": "Jesús del Pozo Halloween Man Shot Estuche EDT 125ml + 50ml",
+    "brand": "Jesus del Pozo",
+    "storedBrands": []
+  },
+  {
+    "store": "alisha",
+    "title": "CAROLINA HERRERA GOOD GIRL BLUSH ELIXIR EDP 80ML",
+    "brand": "Carolina Herrera",
+    "storedBrands": [
+      "Herrera",
+      "Carolina",
+      "Good Girl"
+    ]
+  },
+  {
+    "store": "alisha",
+    "title": "DOLCE & GABBANA LIGHT BLUE MEN EDT 100ML",
+    "brand": "Dolce & Gabbana",
+    "storedBrands": []
+  },
+  {
+    "store": "silk",
+    "title": "Al Wataniah Sabah Al Khair Dubai Woman Body Mist 90 ml",
+    "brand": "Al Wataniah",
+    "storedBrands": [
+      "Al Wataniah"
+    ]
+  },
+  {
+    "store": "silk",
+    "title": "Coach Dreams EDP 90 ml",
+    "brand": "Coach",
+    "storedBrands": [
+      "Dreams"
+    ]
+  },
+  {
+    "store": "silk",
+    "title": "YSL Black Opium Le Parfum 90 ml",
+    "brand": "Yves Saint Laurent",
+    "storedBrands": []
+  },
+  {
+    "store": "elite",
+    "title": "Al Haramain Blanche French Collection EDP 100 ML (U)",
+    "brand": "Al Haramain",
+    "storedBrands": [
+      "French Collection"
+    ]
+  },
+  {
+    "store": "elite",
+    "title": "Abercrombie & Fitch Fierce EDC 100 ML (H)",
+    "brand": "Abercrombie & Fitch",
+    "storedBrands": [
+      "Abercrombie & Fitch"
+    ]
+  },
+  {
+    "store": "leparis",
+    "title": "Paris Corner Emir Voux Zingy EDP 100ml  “Nuevo Lanzamiento”",
+    "brand": "Paris Corner",
+    "storedBrands": []
+  },
+  {
+    "store": "leparis",
+    "title": "Rayhaan Lion EDP 100ml (inspirado en JPG Ultra Male)",
+    "brand": "Rayhaan",
+    "storedBrands": []
+  },
+  {
+    "store": "leparis",
+    "title": "Rasasi Hawas Black EDP 100ml  (inspirado en Nishane Hacivat)",
+    "brand": "Rasasi",
+    "storedBrands": [
+      "Nishane"
+    ]
+  },
+  {
+    "store": "leparis",
+    "title": "Mancera Cherry Cherry EDP 120ml",
+    "brand": "Mancera",
+    "storedBrands": [
+      "Mancera",
+      "Cherry Cherry"
+    ]
+  }
+]

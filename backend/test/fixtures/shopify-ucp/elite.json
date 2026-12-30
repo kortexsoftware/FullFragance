@@ -1,0 +1,303 @@
+{
+  "result": {
+    "structuredContent": {
+      "products": [
+        {
+          "id": "gid://shopify/Product/14669634208114",
+          "title": "Afnan 9 PM Rebel EDP 100 ML (U)",
+          "description": {
+            "html": "9 PM Rebel de Afnan es una fragancia de la familia olfativa Aromática Frutal para Hombres y Mujeres. Esta fragrancia es nueva. 9 PM Rebel se lanzó en 2024. La Nariz detrás de esta fragrancia es Gaël Montero. Las Notas de Salida son piña, mandarina y manzana Granny Smith; las Notas de Corazón son vainilla, cedro y musgo de roble; las Notas de Fondo son ámbar gris, Madera seca, caramelo y almizcle."
+          },
+          "url": "https://www.eliteperfumes.cl/products/afnan-9-pm-rebel-edp-100-ml-u",
+          "handle": "afnan-9-pm-rebel-edp-100-ml-u",
+          "price_range": {
+            "min": {
+              "amount": 34990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 34990,
+              "currency": "CLP"
+            }
+          },
+          "list_price_range": {
+            "min": {
+              "amount": 55337,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 55337,
+              "currency": "CLP"
+            }
+          },
+          "variants": [
+            {
+              "id": "gid://shopify/ProductVariant/51765266186610",
+              "sku": "6290171075288",
+              "title": "Default Title",
+              "description": {
+                "html": "9 PM Rebel de Afnan es una fragancia de la familia olfativa Aromática Frutal para Hombres y Mujeres. Esta fragrancia es nueva. 9 PM Rebel se lanzó en 2024. La Nariz detrás de esta fragrancia es Gaël Montero. Las Notas de Salida son piña, mandarina y manzana Granny Smith; las Notas de Corazón son vainilla, cedro y musgo de roble; las Notas de Fondo son ámbar gris, Madera seca, caramelo y almizcle."
+              },
+              "price": {
+                "amount": 34990,
+                "currency": "CLP"
+              },
+              "list_price": {
+                "amount": 55337,
+                "currency": "CLP"
+              },
+              "availability": {
+                "available": true
+              },
+              "options": [
+                {
+                  "name": "Title",
+                  "label": "Default Title"
+                }
+              ],
+              "media": [
+                {
+                  "type": "image",
+                  "url": "https://cdn.shopify.com/s/files/1/0004/8444/2148/files/afnan-53395764904306.jpg?v=1738275723",
+                  "alt_text": "Afnan 9 PM Rebel EDP 100 ML (U)"
+                }
+              ],
+              "requires": {
+                "shipping": true
+              }
+            }
+          ],
+          "options": [
+            {
+              "name": "Title",
+              "values": [
+                {
+                  "label": "Default Title"
+                }
+              ]
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "url": "https://cdn.shopify.com/s/files/1/0004/8444/2148/files/afnan-53395764904306.jpg?v=1738275723",
+              "alt_text": "Afnan 9 PM Rebel EDP 100 ML (U)"
+            }
+          ],
+          "categories": [
+            {
+              "value": "gid://shopify/TaxonomyCategory/na",
+              "taxonomy": "shopify"
+            }
+          ],
+          "tags": [
+            "100 ML",
+            "afrutados",
+            "Amaderado",
+            "Avainillado",
+            "Cítrico",
+            "Dulce",
+            "edays",
+            "ep-restock",
+            "ep-restock-web",
+            "Hombre",
+            "llegahoy",
+            "Mujer",
+            "new",
+            "tropical",
+            "Unisex"
+          ],
+          "gift_card": false,
+          "collections": [
+            {
+              "id": "gid://shopify/Collection/59160264740",
+              "handle": "perfumes",
+              "title": "Perfumes",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/59230158884",
+              "handle": "edp",
+              "title": "EDP",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/59236122660",
+              "handle": "todos-los-productos",
+              "title": "Todos los productos",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/59236417572",
+              "handle": "para-el",
+              "title": "Perfumes de Hombre",
+              "description": {
+                "html": "Descubre nuestra amplia selección de perfumes para hombre. Explora fragancias amaderadas, cítricas y más de tus marcas favoritas, con miles de reseñas positivas."
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/59236483108",
+              "handle": "amaderado",
+              "title": "Amaderado",
+              "description": {
+                "html": "Descubre nuestra exclusiva selección de perfumes amaderados. Encuentra fragancias intensas y sofisticadas para hombre, mujer y unisex de tus marcas favoritas."
+              }
+            }
+          ]
+        },
+        {
+          "id": "gid://shopify/Product/14842573980018",
+          "title": "Agatha Ruiz de la Prada Set Love Love Love 80 ML + 10 ML De Beso En Beso EDT (M)",
+          "description": {
+            "html": "El set Love Love Love + De Beso en Beso ofrece una fragancia de perfil frutal-afrutado + floral + ligero fondo amaderado/almizclado, pensada principalmente para un estilo casual, alegre, fresco y cotidiano. Es ideal para días templados, uso diario informal o salidas relajadas, especialmente si buscas algo ligero y fácil de llevar."
+          },
+          "url": "https://www.eliteperfumes.cl/products/agatha-ruiz-de-la-prada-agatha-ruiz-de-la-prada-set-love-love-love-100-ml-10-ml-de-beso-en-beso-edt-m",
+          "handle": "agatha-ruiz-de-la-prada-agatha-ruiz-de-la-prada-set-love-love-love-100-ml-10-ml-de-beso-en-beso-edt-m",
+          "price_range": {
+            "min": {
+              "amount": 14391,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 14391,
+              "currency": "CLP"
+            }
+          },
+          "list_price_range": {
+            "min": {
+              "amount": 18990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 18990,
+              "currency": "CLP"
+            }
+          },
+          "variants": [
+            {
+              "id": "gid://shopify/ProductVariant/60851255148914",
+              "sku": "8410225554929",
+              "title": "Default Title",
+              "description": {
+                "html": "El set Love Love Love + De Beso en Beso ofrece una fragancia de perfil frutal-afrutado + floral + ligero fondo amaderado/almizclado, pensada principalmente para un estilo casual, alegre, fresco y cotidiano. Es ideal para días templados, uso diario informal o salidas relajadas, especialmente si buscas algo ligero y fácil de llevar."
+              },
+              "price": {
+                "amount": 14391,
+                "currency": "CLP"
+              },
+              "list_price": {
+                "amount": 18990,
+                "currency": "CLP"
+              },
+              "availability": {
+                "available": false
+              },
+              "options": [
+                {
+                  "name": "Title",
+                  "label": "Default Title"
+                }
+              ],
+              "media": [
+                {
+                  "type": "image",
+                  "url": "https://cdn.shopify.com/s/files/1/0004/8444/2148/files/agatha-ruiz-de-la-prada-1208944333.png?v=1764174896",
+                  "alt_text": "Agatha Ruiz de la Prada Set Love Love Love 80 ML + 10 ML De Beso En Beso EDT (M)"
+                }
+              ],
+              "requires": {
+                "shipping": true
+              }
+            }
+          ],
+          "options": [
+            {
+              "name": "Title",
+              "values": [
+                {
+                  "label": "Default Title"
+                }
+              ]
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "url": "https://cdn.shopify.com/s/files/1/0004/8444/2148/files/agatha-ruiz-de-la-prada-1208944333.png?v=1764174896",
+              "alt_text": "Agatha Ruiz de la Prada Set Love Love Love 80 ML + 10 ML De Beso En Beso EDT (M)"
+            }
+          ],
+          "categories": [
+            {
+              "value": "gid://shopify/TaxonomyCategory/na",
+              "taxonomy": "shopify"
+            }
+          ],
+          "tags": [
+            "10 ML",
+            "100 ML",
+            "ep-outlet-web",
+            "LIQUIDACION-AGO26",
+            "llegahoy",
+            "Miniatura",
+            "Mujer",
+            "new",
+            "wrapped:disabled"
+          ],
+          "gift_card": false,
+          "collections": [
+            {
+              "id": "gid://shopify/Collection/59160264740",
+              "handle": "perfumes",
+              "title": "Perfumes",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/59231240228",
+              "handle": "agatha-ruiz-de-la-prada",
+              "title": "Agatha Ruiz de La Prada",
+              "description": {
+                "html": "Descubre la vibrante colección de perfumes Agatha Ruiz de la Prada. Explora fragancias femeninas con notas cítricas, dulces y amaderadas, disponibles en varios tamaños."
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/59234025508",
+              "handle": "estuches",
+              "title": "Estuches",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/59235041316",
+              "handle": "menos-de-20-000",
+              "title": "Menos de $20.000",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/59235631140",
+              "handle": "para-ella",
+              "title": "Perfumes de Mujer",
+              "description": {
+                "html": "Descubre nuestra amplia colección de perfumes de mujer con más de 500 opciones. Encuentra fragancias exclusivas de tus marcas favoritas y aprovecha nuestras ofertas online. Disfruta de la mejor selección para cada estilo y ocasión."
+              }
+            }
+          ]
+        }
+      ],
+      "pagination": {
+        "has_next_page": false
+      }
+    }
+  }
+}

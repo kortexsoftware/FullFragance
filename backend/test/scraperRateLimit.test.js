@@ -10,6 +10,7 @@ const { scraperRateLimitRetries } = require("../src/config/env");
 const STORES = ["abc", "alisha", "elite", "falabella", "hites", "leparis", "paris", "ripley", "silk"];
 
 function setup(t, respond) {
+  t.mock.method(require("../src/data/catalogDatabase"), "listStoredBrands", async () => []);
   waits.length = 0;
   let calls = 0;
   t.mock.method(global, "setTimeout", (fn, ms, ...args) => {
@@ -32,6 +33,7 @@ const limited = () => new Response("{}", { status: 429, headers: { "retry-after"
 for (const store of STORES) {
   test(`${store}: una tienda que siempre responde 429 falla en vez de reintentar para siempre`, async (t) => {
     const calls = setup(t, limited);
+    delete require.cache[require.resolve(`../src/services/${store}Scraper`)];
     const { scrapeDirectCatalogPage } = require(`../src/services/${store}Scraper`);
     await assert.rejects(scrapeDirectCatalogPage(1), /HTTP 429/);
     // Paris prueba primero su API y después el listado HTML.
@@ -42,12 +44,21 @@ for (const store of STORES) {
 }
 
 test("un 429 pasajero se recupera respetando Retry-After", async (t) => {
-  const calls = setup(t, (_url, call) => call === 1 ? limited() : Response.json({
-    products: [{ id: 1, handle: "uno", title: "Perfume Uno 100 ml", variants: [{ id: 2, price: "19990", available: true }] }],
-  }));
+  delete require.cache[require.resolve("../src/services/silkScraper")];
+  const calls = setup(t, (url, call) => {
+    if (call === 1) return limited();
+    if (url.endsWith("/sitemap.xml")) return new Response("<sitemapindex><loc>https://silkperfumes.cl/sitemap_products_1.xml</loc></sitemapindex>");
+    if (url.includes("sitemap_products")) return new Response("<urlset><loc>https://silkperfumes.cl/products/uno</loc></urlset>");
+    return Response.json({ result: { structuredContent: {
+      products: [{ id: "gid://shopify/Product/1", handle: "uno", title: "Perfume Uno 100 ml",
+        url: "https://silkperfumes.cl/products/uno", collections: [{ handle: "perfumes" }],
+        variants: [{ id: "gid://shopify/ProductVariant/2", price: { amount: 19990 }, availability: { available: true } }] }],
+      pagination: { has_next_page: false },
+    } } });
+  });
   const { products } = await require("../src/services/silkScraper").scrapeDirectCatalogPage(1);
   assert.equal(products.length, 1);
-  assert.equal(calls(), 2);
+  assert.equal(calls(), 4);
   assert.ok(waits.includes(60000));
 });
 

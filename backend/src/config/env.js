@@ -90,8 +90,8 @@ module.exports = {
   alishaUserAgent:
     process.env.ALISHA_USER_AGENT ||
     "FullFragranceCatalogBot/1.0 (+catalog comparison; contact: admin@fullfragrance.local)",
-  // Alisha, Silk, Elite y Le Paris usan el products.json de Shopify, que limita
-  // con HTTP 429 mucho antes que otras rutas: se espacian las páginas como en L'Odoro.
+  // Alisha, Silk, Elite y Le Paris usan sitemap + UCP; products.json queda
+  // como respaldo. Se conserva la pausa prudente entre solicitudes de Shopify.
   alishaMinDelayMs: Number(process.env.ALISHA_MIN_DELAY_MS || 12000),
   alishaMaxDelayMs: Number(process.env.ALISHA_MAX_DELAY_MS || 15000),
   alishaRequestTimeoutMs: Number(process.env.ALISHA_REQUEST_TIMEOUT_MS || 20000),

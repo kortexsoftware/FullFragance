@@ -1,0 +1,268 @@
+{
+  "result": {
+    "structuredContent": {
+      "products": [
+        {
+          "id": "gid://shopify/Product/10186306486554",
+          "title": "ANFAR COTTON CANDY WOMAN EXTRAIT PARFUM 80ML",
+          "description": {
+            "html": "ANFAR COTTON CANDY WOMAN EXTRAIT PARFUM 80ML Anfar Cotton Candy Woman Extrait Parfum 80 ml es una fragancia gourmand femenina que despierta los sentidos con su dulce y tentador carácter, ideal para mujeres que buscan un aroma cálido, suave y deliciosamente envolvente. Esta composición olfativa floral frutal gourmand abre con notas luminosas de almizcle, fresa jugosa, fresia y dulces malvaviscos (marshmallow), creando una primera impresión que recuerda a caramelos suaves con un toque afrutado y floral exquisito. En el corazón, un acorde cremoso de frambuesa, algodón de azúcar y crema batida aporta una riqueza sensorial deliciosa que evoca experiencias dulces y reconfortantes, convirtiendo la fragancia en una indulgencia olfativa irresistible. La base está dominada por una mezcla suave y aterciopelada de almizcle, ambroxan, vainilla y azúcar, que prolonga la estela de la fragancia con un calor sensual y persistente, garantizando una presencia duradera en la piel. Esta estructura olfativa combina generosamente notas gourmand con acentos afrutados y almizclados que resultan perfectos para ocasiones especiales, citas nocturnas o para quienes aman los perfumes con carácter dulce y distintivo. Diseñado para una mujer apasionada por los aromas sofisticados y con un gusto por fragancias extravagantes y juguetonas, Anfar Cotton Candy Woman encapsula la esencia de la feminidad moderna con un toque de fantasía y sofisticación. Un perfume único para coleccionistas y amantes de fragancias gourmand que buscan destacar con un estilo dulce, elegante y memorable"
+          },
+          "url": "https://alishaperfumes.cl/products/anfar-cotton-candy-woman-extrait-parfum-80ml",
+          "handle": "anfar-cotton-candy-woman-extrait-parfum-80ml",
+          "price_range": {
+            "min": {
+              "amount": 24990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 24990,
+              "currency": "CLP"
+            }
+          },
+          "list_price_range": {
+            "min": {
+              "amount": 60990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 60990,
+              "currency": "CLP"
+            }
+          },
+          "variants": [
+            {
+              "id": "gid://shopify/ProductVariant/52044781650202",
+              "sku": "6294022301434",
+              "title": "Default Title",
+              "description": {
+                "html": "ANFAR COTTON CANDY WOMAN EXTRAIT PARFUM 80ML Anfar Cotton Candy Woman Extrait Parfum 80 ml es una fragancia gourmand femenina que despierta los sentidos con su dulce y tentador carácter, ideal para mujeres que buscan un aroma cálido, suave y deliciosamente envolvente. Esta composición olfativa floral frutal gourmand abre con notas luminosas de almizcle, fresa jugosa, fresia y dulces malvaviscos (marshmallow), creando una primera impresión que recuerda a caramelos suaves con un toque afrutado y floral exquisito. En el corazón, un acorde cremoso de frambuesa, algodón de azúcar y crema batida aporta una riqueza sensorial deliciosa que evoca experiencias dulces y reconfortantes, convirtiendo la fragancia en una indulgencia olfativa irresistible. La base está dominada por una mezcla suave y aterciopelada de almizcle, ambroxan, vainilla y azúcar, que prolonga la estela de la fragancia con un calor sensual y persistente, garantizando una presencia duradera en la piel. Esta estructura olfativa combina generosamente notas gourmand con acentos afrutados y almizclados que resultan perfectos para ocasiones especiales, citas nocturnas o para quienes aman los perfumes con carácter dulce y distintivo. Diseñado para una mujer apasionada por los aromas sofisticados y con un gusto por fragancias extravagantes y juguetonas, Anfar Cotton Candy Woman encapsula la esencia de la feminidad moderna con un toque de fantasía y sofisticación. Un perfume único para coleccionistas y amantes de fragancias gourmand que buscan destacar con un estilo dulce, elegante y memorable"
+              },
+              "price": {
+                "amount": 24990,
+                "currency": "CLP"
+              },
+              "list_price": {
+                "amount": 60990,
+                "currency": "CLP"
+              },
+              "availability": {
+                "available": true
+              },
+              "options": [
+                {
+                  "name": "Title",
+                  "label": "Default Title"
+                }
+              ],
+              "media": [
+                {
+                  "type": "image",
+                  "url": "https://cdn.shopify.com/s/files/1/0941/1546/3450/files/p-6294022301434-1-b0e235cb-da00-47ef-b628-983fb1f651d8.jpg?v=1776295717"
+                }
+              ],
+              "requires": {
+                "shipping": true
+              }
+            }
+          ],
+          "options": [
+            {
+              "name": "Title",
+              "values": [
+                {
+                  "label": "Default Title"
+                }
+              ]
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "url": "https://cdn.shopify.com/s/files/1/0941/1546/3450/files/p-6294022301434-1-b0e235cb-da00-47ef-b628-983fb1f651d8.jpg?v=1776295717"
+            }
+          ],
+          "categories": [
+            {
+              "value": "gid://shopify/TaxonomyCategory/na",
+              "taxonomy": "shopify"
+            }
+          ],
+          "tags": [
+            "60OFF",
+            "Anfar",
+            "Arabes",
+            "CYBER",
+            "Darabe",
+            "Exclusivo",
+            "Mujer",
+            "Oferta",
+            "outletperfumes",
+            "Perfumes"
+          ],
+          "gift_card": false,
+          "collections": [
+            {
+              "id": "gid://shopify/Collection/497451794714",
+              "handle": "frontpage",
+              "title": "Home page",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/498363203866",
+              "handle": "perfumes",
+              "title": "Perfumes",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/498363498778",
+              "handle": "perfumes-mujer",
+              "title": "Perfumes Mujer",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/498363564314",
+              "handle": "perfumes-mujer-mas-vendidos",
+              "title": "Perfumes Mujer Más Vendidos",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/498363629850",
+              "handle": "perfumes-mujer-ofertas",
+              "title": "Perfumes Mujer Ofertas",
+              "description": {
+                "html": ""
+              }
+            }
+          ]
+        },
+        {
+          "id": "gid://shopify/Product/10187152228634",
+          "title": "AL WATANIAH OUD MYSTERY INTENSE BODY MIST 250ML",
+          "description": {
+            "html": "AL WATANIAH OUD MYSTERY INTENSE BODY MIST 250ML representa la esencia de la sofisticación moderna encapsulada en una refrescante bruma corporal, ofreciendo una alternativa más ligera pero igualmente cautivadora a su contraparte Eau de Parfum, lanzada en 2023. Este no es solo un Body Mist, sino una declaración de estilo para aquellos que buscan una fragancia árabe de alta calidad con una profundidad amaderada y especiada inigualable. La pirámide olfativa se inicia con unas potentes y envolventes notas de salida de Azafrán, Nuez Moscada y Lavanda, una mezcla que despierta los sentidos con un toque especiado y aromático. El corazón de la composición late intensamente con el Agarwood, o Oud, la joya de la perfumería oriental, proporcionando el carácter místico y el aura de lujo que define a este perfume original. Finalmente, la base se asienta en un fondo cálido y sensual de Pachulí y Almizcle, asegurando una elegancia duradera y un rastro memorable. Ideal para hombres y mujeres (Unisex) que aprecian las notas olfativas intensas pero versátiles, este producto destaca por su performance equilibrada y una estela que, aunque moderada como Body Mist, mantiene su presencia. El usuario perfecto es alguien audaz, con gusto por lo exótico, que desea proyectar distinción y misterio, haciendo de esta braga el complemento diario perfecto para cualquier ocasión, manteniendo el lujo y el espíritu de la perfumería de Oriente Medio"
+          },
+          "url": "https://alishaperfumes.cl/products/al-wataniah-oud-mystery-intense-body-mist-250ml",
+          "handle": "al-wataniah-oud-mystery-intense-body-mist-250ml",
+          "price_range": {
+            "min": {
+              "amount": 2990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 2990,
+              "currency": "CLP"
+            }
+          },
+          "list_price_range": {
+            "min": {
+              "amount": 6990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 6990,
+              "currency": "CLP"
+            }
+          },
+          "variants": [
+            {
+              "id": "gid://shopify/ProductVariant/52052487012634",
+              "sku": "5055810099343",
+              "title": "Default Title",
+              "description": {
+                "html": "AL WATANIAH OUD MYSTERY INTENSE BODY MIST 250ML representa la esencia de la sofisticación moderna encapsulada en una refrescante bruma corporal, ofreciendo una alternativa más ligera pero igualmente cautivadora a su contraparte Eau de Parfum, lanzada en 2023. Este no es solo un Body Mist, sino una declaración de estilo para aquellos que buscan una fragancia árabe de alta calidad con una profundidad amaderada y especiada inigualable. La pirámide olfativa se inicia con unas potentes y envolventes notas de salida de Azafrán, Nuez Moscada y Lavanda, una mezcla que despierta los sentidos con un toque especiado y aromático. El corazón de la composición late intensamente con el Agarwood, o Oud, la joya de la perfumería oriental, proporcionando el carácter místico y el aura de lujo que define a este perfume original. Finalmente, la base se asienta en un fondo cálido y sensual de Pachulí y Almizcle, asegurando una elegancia duradera y un rastro memorable. Ideal para hombres y mujeres (Unisex) que aprecian las notas olfativas intensas pero versátiles, este producto destaca por su performance equilibrada y una estela que, aunque moderada como Body Mist, mantiene su presencia. El usuario perfecto es alguien audaz, con gusto por lo exótico, que desea proyectar distinción y misterio, haciendo de esta braga el complemento diario perfecto para cualquier ocasión, manteniendo el lujo y el espíritu de la perfumería de Oriente Medio"
+              },
+              "price": {
+                "amount": 2990,
+                "currency": "CLP"
+              },
+              "list_price": {
+                "amount": 6990,
+                "currency": "CLP"
+              },
+              "availability": {
+                "available": false
+              },
+              "options": [
+                {
+                  "name": "Title",
+                  "label": "Default Title"
+                }
+              ],
+              "media": [
+                {
+                  "type": "image",
+                  "url": "https://cdn.shopify.com/s/files/1/0941/1546/3450/files/p-5055810099343-1-a985e9b7-50f0-470e-80b4-ce38d943e46c.jpg?v=1776302195"
+                }
+              ],
+              "requires": {
+                "shipping": true
+              }
+            }
+          ],
+          "options": [
+            {
+              "name": "Title",
+              "values": [
+                {
+                  "label": "Default Title"
+                }
+              ]
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "url": "https://cdn.shopify.com/s/files/1/0941/1546/3450/files/p-5055810099343-1-a985e9b7-50f0-470e-80b4-ce38d943e46c.jpg?v=1776302195"
+            }
+          ],
+          "tags": [
+            "Al Wataniah",
+            "Arabes",
+            "Out of stock",
+            "Perfumes",
+            "Unisex"
+          ],
+          "gift_card": false,
+          "collections": [
+            {
+              "id": "gid://shopify/Collection/497451794714",
+              "handle": "frontpage",
+              "title": "Home page",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/498371625242",
+              "handle": "arabes-mujer-mas-vendidos",
+              "title": "Árabes Mujer Más Vendidos",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/504450842906",
+              "handle": "unisex",
+              "title": "Unisex",
+              "description": {
+                "html": ""
+              }
+            }
+          ]
+        }
+      ],
+      "pagination": {
+        "has_next_page": false
+      }
+    }
+  }
+}
