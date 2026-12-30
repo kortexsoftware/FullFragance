@@ -7,6 +7,7 @@ const {
   hitesRequestTimeoutMs,
   hitesFixtureDir,
   hitesPerfumesUrl,
+  scraperRateLimitRetries,
 } = require("../config/env");
 
 // Hites (Salesforce Commerce Cloud) entrega el listado completo en HTML SSR.
@@ -58,7 +59,7 @@ async function waitForRateLimit() {
   await sleep(Math.max(0, lastRequestAt + delay - Date.now()));
 }
 
-async function fetchPage(url) {
+async function fetchPage(url, retryCount = 0) {
   const safeUrl = assertHitesUrl(url);
   if (hitesFixtureDir) {
     return {
@@ -89,9 +90,9 @@ async function fetchPage(url) {
 
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after") || 0);
-    if (retryAfter > 0 && retryAfter <= 60) {
+    if (retryCount < scraperRateLimitRetries && retryAfter > 0 && retryAfter <= 60) {
       await sleep(retryAfter * 1000);
-      return fetchPage(safeUrl);
+      return fetchPage(safeUrl, retryCount + 1);
     }
     throw new Error("Hites limitó temporalmente las solicitudes (HTTP 429).");
   }

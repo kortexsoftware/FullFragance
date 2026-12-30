@@ -5,6 +5,7 @@ const {
   silkMaxDelayMs,
   silkRequestTimeoutMs,
   silkCollectionUrl,
+  scraperRateLimitRetries,
 } = require("../config/env");
 
 const PAGE_SIZE = 250;
@@ -48,7 +49,7 @@ async function waitForRateLimit() {
   await sleep(Math.max(0, lastRequestAt + delay - Date.now()));
 }
 
-async function fetchJson(url) {
+async function fetchJson(url, retryCount = 0) {
   const safeUrl = assertSilkUrl(url);
   await waitForRateLimit();
   lastRequestAt = Date.now();
@@ -70,9 +71,9 @@ async function fetchJson(url) {
   }
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after") || 0);
-    if (retryAfter > 0 && retryAfter <= 60) {
+    if (retryCount < scraperRateLimitRetries && retryAfter > 0 && retryAfter <= 60) {
       await sleep(retryAfter * 1000);
-      return fetchJson(safeUrl);
+      return fetchJson(safeUrl, retryCount + 1);
     }
     throw new Error("Silk Perfumes limitó temporalmente las solicitudes (HTTP 429).");
   }

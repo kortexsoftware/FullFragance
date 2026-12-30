@@ -17,6 +17,7 @@ const {
   ripleyFixtureDir,
   ripleyPerfumesUrl,
   scraperMockPrices,
+  scraperRateLimitRetries,
 } = require("../config/env");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -99,7 +100,7 @@ async function fetchWithScrapling(url) {
   return { html: result.html, finalUrl: result.url || url };
 }
 
-async function fetchPage(url) {
+async function fetchPage(url, retryCount = 0) {
   if (ripleyFixtureDir) {
     const productId = ripleyProductIdFromUrl(url);
     const fixturePath = path.resolve(ripleyFixtureDir, productId ? `${productId}.html` : "catalog.html");
@@ -129,9 +130,9 @@ async function fetchPage(url) {
 
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after") || 0);
-    if (retryAfter > 0 && retryAfter <= 60) {
+    if (retryCount < scraperRateLimitRetries && retryAfter > 0 && retryAfter <= 60) {
       await sleep(retryAfter * 1000);
-      return fetchPage(url);
+      return fetchPage(url, retryCount + 1);
     }
     throw new Error("Ripley limitó temporalmente las solicitudes (HTTP 429).");
   }
