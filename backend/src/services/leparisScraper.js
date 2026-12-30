@@ -1,3 +1,4 @@
+const { loadCatalogBrandResolver } = require("./shopifyBrandResolver");
 const { createShopifyUcpCatalog, ucpToShopifyProduct, createShopifyUcpFallback } = require("./shopifyUcpCatalog");
 const { stripHtml } = require("../utils/text");
 const { shopifyRetryDelayMs } = require("../utils/shopifyRateLimit");
@@ -140,7 +141,8 @@ const ucpCatalog = createShopifyUcpCatalog({
   label: "Leparis", origin: "https://leparisparfums.com",
   endpoint: () => "https://leparisparfums.com/api/ucp/mcp",
   assertUrl: assertLeparisUrl,
-  normalizeProduct: (product) => normalizeProduct(ucpToShopifyProduct(product)),
+  normalizeProduct: (product, resolveBrand) => normalizeProduct(ucpToShopifyProduct(product, resolveBrand)),
+  loadBrandResolver: () => loadCatalogBrandResolver("leparis-cl"),
   userAgent: leparisUserAgent, minDelayMs: leparisMinDelayMs, maxDelayMs: leparisMaxDelayMs,
   requestTimeoutMs: leparisRequestTimeoutMs, maxRetries: scraperRateLimitRetries,
   boundedRetry: true, availabilityFilters: [false, true],

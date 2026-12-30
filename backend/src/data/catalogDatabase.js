@@ -241,6 +241,14 @@ async function listCatalogProducts(source, limit = 10000) {
   }));
 }
 
+// Only public catalog metadata; never read users, credentials or full rows.
+async function listStoredBrands(excludedSource, run = query) {
+  const { rows } = await run(`SELECT DISTINCT btrim(brand) AS brand
+    FROM scraped_products WHERE source <> $1 AND NULLIF(btrim(brand), '') IS NOT NULL
+    ORDER BY brand`, [excludedSource]);
+  return rows.map(row => row.brand);
+}
+
 // A few bytes per store that change whenever its rows change: every write
 // path (replaceProducts, upsertProduct) sets last_seen_at to the write time,
 // and deletions only happen inside replaceProducts, which also inserts. Lets
@@ -456,5 +464,5 @@ async function purgePriceHistory(source, days = priceHistoryRetentionDays) {
   return result.rowCount || 0;
 }
 
-module.exports = { readCatalogSingles, writeCatalogSingles, pruneStoreProducts, upsertProduct, listProducts, listCatalogProducts, listCatalogFingerprints, readCatalogSnapshot, writeCatalogSnapshot, catalogRow, replaceProducts, listPriceHistory,
+module.exports = { readCatalogSingles, writeCatalogSingles, pruneStoreProducts, upsertProduct, listProducts, listCatalogProducts, listStoredBrands, listCatalogFingerprints, readCatalogSnapshot, writeCatalogSnapshot, catalogRow, replaceProducts, listPriceHistory,
   listFirstPriceDates, listPriceStats, listPriceDropCandidates, purgePriceHistory };

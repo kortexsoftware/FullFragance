@@ -1,6 +1,17 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { upsertProduct } = require("../src/data/catalogDatabase");
+const { upsertProduct, listStoredBrands } = require("../src/data/catalogDatabase");
+
+test("lee sólo marcas distintas de otras tiendas, con el origen como parámetro", async () => {
+  const brands = await listStoredBrands("silk-cl", async (sql, params) => {
+    assert.match(sql, /^SELECT DISTINCT btrim\(brand\) AS brand/);
+    assert.match(sql, /FROM scraped_products WHERE source <> \$1/);
+    assert.match(sql, /NULLIF\(btrim\(brand\), ''\) IS NOT NULL/);
+    assert.deepEqual(params, ["silk-cl"]);
+    return { rows: [{ brand: "Al Wataniah" }, { brand: "Carolina Herrera" }] };
+  });
+  assert.deepEqual(brands, ["Al Wataniah", "Carolina Herrera"]);
+});
 
 function product(overrides = {}) {
   return {

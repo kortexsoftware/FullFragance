@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createShopifyUcpCatalog, createShopifyUcpFallback, ucpToShopifyProduct } = require("../src/services/shopifyUcpCatalog");
 const { samePerfume } = require("../src/models/productMatcher");
+const catalogDatabase = require("../src/data/catalogDatabase");
 
 const cases = [
   { store: "alisha", brand: "Anfar", sku: "6294022301434", price: 24990, size: "80ML" },
@@ -12,6 +13,7 @@ const cases = [
 
 for (const { store, brand, sku, price, size } of cases) {
   test(`${store}: reproduce el catálogo UCP grabado sin consultar la tienda`, async (t) => {
+    t.mock.method(catalogDatabase, "listStoredBrands", async () => []);
     const fixture = require(`./fixtures/shopify-ucp/${store}.json`);
     const raw = fixture.result.structuredContent.products;
     const origin = new URL(raw[0].url).origin;

@@ -318,6 +318,11 @@ function inferBrandFromName(name) {
   return null;
 }
 
+// Consumers can build a per-run lookup without duplicating this curated list.
+function knownBrandAliases() {
+  return BRAND_ALIASES.map(([brand, aliases]) => [brand, [...aliases]]);
+}
+
 function brandOf(product) {
   return cleanBrand(product?.brand) || inferBrandFromName(product?.name);
 }
@@ -719,6 +724,8 @@ module.exports = {
   cleanBrand,
   normalizeBrand,
   inferBrandFromName,
+  knownBrandAliases,
+  normalizedProductName,
   canonicalBrandNames,
   volumeOf,
   extractVolumes,

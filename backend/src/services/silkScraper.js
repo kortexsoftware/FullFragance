@@ -1,3 +1,4 @@
+const { loadCatalogBrandResolver } = require("./shopifyBrandResolver");
 const { createShopifyUcpCatalog, ucpToShopifyProduct, createShopifyUcpFallback } = require("./shopifyUcpCatalog");
 const { stripHtml } = require("../utils/text");
 const { shopifyRetryDelayMs } = require("../utils/shopifyRateLimit");
@@ -141,7 +142,8 @@ const ucpCatalog = createShopifyUcpCatalog({
   label: "Silk", origin: "https://silkperfumes.cl",
   endpoint: () => "https://silkperfumes.cl/api/ucp/mcp",
   assertUrl: assertSilkUrl,
-  normalizeProduct: (product) => normalizeProduct(ucpToShopifyProduct(product)),
+  normalizeProduct: (product, resolveBrand) => normalizeProduct(ucpToShopifyProduct(product, resolveBrand)),
+  loadBrandResolver: () => loadCatalogBrandResolver("silk-cl"),
   userAgent: silkUserAgent, minDelayMs: silkMinDelayMs, maxDelayMs: silkMaxDelayMs,
   requestTimeoutMs: silkRequestTimeoutMs, maxRetries: scraperRateLimitRetries,
   acceptProduct: (product) => (product.collections || []).some(collection => collection.handle === "perfumes"),

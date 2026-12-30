@@ -1,3 +1,4 @@
+const { loadCatalogBrandResolver } = require("./shopifyBrandResolver");
 const { createShopifyUcpCatalog, ucpToShopifyProduct, createShopifyUcpFallback } = require("./shopifyUcpCatalog");
 const fs = require("fs/promises");
 const path = require("path");
@@ -145,7 +146,8 @@ const ucpCatalog = createShopifyUcpCatalog({
   label: "Alisha", origin: "https://alishaperfumes.cl",
   endpoint: () => "https://alishaperfumes.cl/api/ucp/mcp",
   assertUrl: assertAlishaUrl,
-  normalizeProduct: (product) => normalizeProduct(ucpToShopifyProduct(product)),
+  normalizeProduct: (product, resolveBrand) => normalizeProduct(ucpToShopifyProduct(product, resolveBrand)),
+  loadBrandResolver: () => loadCatalogBrandResolver("alisha-cl"),
   userAgent: alishaUserAgent, minDelayMs: alishaMinDelayMs, maxDelayMs: alishaMaxDelayMs,
   requestTimeoutMs: alishaRequestTimeoutMs, maxRetries: scraperRateLimitRetries,
   acceptProduct: (product) => (product.collections || []).some(collection => collection.handle === "perfumes"),

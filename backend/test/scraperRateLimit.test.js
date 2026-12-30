@@ -10,6 +10,7 @@ const { scraperRateLimitRetries } = require("../src/config/env");
 const STORES = ["abc", "alisha", "elite", "falabella", "hites", "leparis", "paris", "ripley", "silk"];
 
 function setup(t, respond) {
+  t.mock.method(require("../src/data/catalogDatabase"), "listStoredBrands", async () => []);
   waits.length = 0;
   let calls = 0;
   t.mock.method(global, "setTimeout", (fn, ms, ...args) => {

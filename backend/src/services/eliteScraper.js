@@ -1,3 +1,4 @@
+const { loadCatalogBrandResolver } = require("./shopifyBrandResolver");
 const { createShopifyUcpCatalog, ucpToShopifyProduct, createShopifyUcpFallback } = require("./shopifyUcpCatalog");
 const { stripHtml } = require("../utils/text");
 const { shopifyRetryDelayMs } = require("../utils/shopifyRateLimit");
@@ -140,7 +141,8 @@ const ucpCatalog = createShopifyUcpCatalog({
   label: "Elite", origin: "https://www.eliteperfumes.cl",
   endpoint: () => "https://www.eliteperfumes.cl/api/ucp/mcp",
   assertUrl: assertEliteUrl,
-  normalizeProduct: (product) => normalizeProduct(ucpToShopifyProduct(product)),
+  normalizeProduct: (product, resolveBrand) => normalizeProduct(ucpToShopifyProduct(product, resolveBrand)),
+  loadBrandResolver: () => loadCatalogBrandResolver("elite-cl"),
   userAgent: eliteUserAgent, minDelayMs: eliteMinDelayMs, maxDelayMs: eliteMaxDelayMs,
   requestTimeoutMs: eliteRequestTimeoutMs, maxRetries: scraperRateLimitRetries,
   acceptProduct: (product) => (product.collections || []).some(collection => collection.handle === "perfumes"),

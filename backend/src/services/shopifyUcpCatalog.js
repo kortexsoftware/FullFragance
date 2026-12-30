@@ -1,5 +1,6 @@
 const { shopifyRetryDelayMs } = require("../utils/shopifyRateLimit");
-const { inferBrandFromName } = require("../models/productMatcher");
+const { createBrandResolver } = require("./shopifyBrandResolver");
+const defaultBrandResolver = createBrandResolver();
 const PAGE_SIZE = 250;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -12,10 +13,15 @@ function createShopifyUcpCatalog({ label, origin, endpoint, assertUrl, normalize
   discardReason = "Categoría Shopify distinta de Fragancias",
   missingReason = "Sin coincidencia UCP en Fragancias",
   boundedRetry = false,
+  loadBrandResolver,
 }) {
   let lastRequestAt = 0;
   let retryAfterUntil = 0;
   let catalogSnapshot = null;
+  async function getBrandResolver() {
+    try { return await loadBrandResolver?.(); }
+    catch (error) { error.catalogMetadata = true; throw error; }
+  }
   function ucpMeta() {
     return {
       "ucp-agent": {
@@ -205,6 +211,9 @@ function createShopifyUcpCatalog({ label, origin, endpoint, assertUrl, normalize
       catalogSnapshot = { urls: await getCatalogProductUrls({ onRateLimit }), results: new Map() };
     }
     const snapshot = catalogSnapshot;
+    if (loadBrandResolver && !snapshot.brandResolver) {
+      snapshot.brandResolver = await getBrandResolver();
+    }
     const totalPages = Math.ceil(snapshot.urls.length / PAGE_SIZE);
     if (page > totalPages) throw new Error(`El lote de ${label} está fuera del sitemap.`);
     const batch = snapshot.urls.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -234,7 +243,7 @@ function createShopifyUcpCatalog({ label, origin, endpoint, assertUrl, normalize
             // the same product. Keep the old normalizer's available-first rule.
             if (saved && !(available && saved.product && !saved.product.available)) continue;
             const result = acceptProduct(product)
-              ? { product: normalizeProduct(product) }
+              ? { product: normalizeProduct(product, snapshot.brandResolver) }
               : { discarded: { url, categories: product.categories || [], reason: discardReason } };
             if (onProduct) await onProduct(url, result);
             snapshot.results.set(url, result);
@@ -270,17 +279,18 @@ function createShopifyUcpCatalog({ label, origin, endpoint, assertUrl, normalize
   }
 
 
-  return { searchCatalog, sitemapLocations, getCatalogProductUrls, scrapeDirectCatalogPage, findProduct, isFragrance, waitForRateLimit };
+  return { searchCatalog, sitemapLocations, getCatalogProductUrls, scrapeDirectCatalogPage, findProduct,
+    isFragrance, waitForRateLimit, getBrandResolver };
 }
 
-function ucpToShopifyProduct(product) {
+function ucpToShopifyProduct(product, resolveBrand = defaultBrandResolver) {
   const tail = (value) => String(value || "").split("/").pop();
   return {
     id: tail(product.id), handle: product.handle || new URL(product.url).pathname.split("/").pop(),
-    // UCP omits vendor on these stores. Only known title brands are safe
-    // fallbacks; generic collections and descriptions are not brands.
+    // Missing vendors use the run's known + stored brand lookup. Collections
+    // and descriptions never provide a fallback brand.
     title: product.title, vendor: product.vendor || product.brand?.name
-      || (typeof product.brand === "string" ? product.brand : null) || inferBrandFromName(product.title),
+      || (typeof product.brand === "string" ? product.brand : null) || resolveBrand(product.title),
     body_html: product.description?.html || product.description?.text || product.description || "",
     product_type: product.product_type, tags: product.tags, updated_at: product.updated_at,
     images: (product.media || []).filter(item => item.type === "image").map(item => ({ src: item.url })),
@@ -303,7 +313,7 @@ function createShopifyUcpFallback(ucp, { label, legacyPage, legacyProduct, norma
       return await ucp.scrapeDirectCatalogPage(page);
     } catch (error) {
       // Never mix protocols across pages or bypass the final Retry-After.
-      if (page !== 1 || error.retryAfterUntil) throw error;
+      if (page !== 1 || error.retryAfterUntil || error.catalogMetadata) throw error;
       method = "legacy";
       console.warn(`[${label}] UCP falló; se intenta el catálogo anterior: ${error.message}`);
       await ucp.waitForRateLimit?.();
@@ -312,9 +322,10 @@ function createShopifyUcpFallback(ucp, { label, legacyPage, legacyProduct, norma
   }
   async function scrapeProduct(url) {
     try {
-      return normalizeProduct(ucpToShopifyProduct(await ucp.findProduct(url)));
+      const product = await ucp.findProduct(url);
+      return normalizeProduct(ucpToShopifyProduct(product, await ucp.getBrandResolver?.()));
     } catch (error) {
-      if (error.retryAfterUntil) throw error;
+      if (error.retryAfterUntil || error.catalogMetadata) throw error;
       await ucp.waitForRateLimit?.();
       return legacyProduct(url);
     }
