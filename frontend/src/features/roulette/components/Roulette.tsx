@@ -4,15 +4,15 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import Image from "next/image";
 import Link from "next/link";
 import { api, ApiError, productImageCandidates } from "@/shared/api/client";
-import type { RouletteItem } from "@/shared/api/types";
+import type { RouletteItem, RoulettePool } from "@/shared/api/types";
 import { BrandIcon } from "@/shared/components/BrandIcon";
 import { Icon } from "@/shared/components/Icon";
 import { useImageFallback } from "@/shared/hooks/useImageFallback";
 import { affiliateOffers, OfferList } from "@/features/catalog/components/OfferList";
 import { concentrationLabel, genderLabel, money, segmentLabel, shortName, sizeLabel } from "@/features/catalog/domain/display";
 import {
-  BUDGET_OPTIONS, DEFAULT_FILTERS, GENDER_OPTIONS, pickPerfume, reelDecoys, rouletteQuery, rouletteStoreCount,
-  SEGMENT_OPTIONS, whatsappShareUrl, type RouletteFilters,
+  BUDGET_OPTIONS, DEFAULT_FILTERS, GENDER_OPTIONS, nextRoulettePick, reelDecoys, rouletteQuery, rouletteStoreCount,
+  SEGMENT_OPTIONS, whatsappShareUrl, type RouletteFilters, type RouletteSession,
 } from "../domain/roulette";
 import styles from "./Roulette.module.css";
 
@@ -39,7 +39,7 @@ function ReelCell({ item, mystery }: { item: RouletteItem; mystery: boolean }) {
   );
 }
 
-export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }) {
+export function Roulette({ initialPool }: { initialPool: RoulettePool | null }) {
   const [filters, setFilters] = useState<RouletteFilters>(DEFAULT_FILTERS);
   const [blind, setBlind] = useState(true);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -49,8 +49,9 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
   const [revealed, setRevealed] = useState(false);
   const [message, setMessage] = useState("");
   // Un grupo por combinación: girar de nuevo no vuelve a pedir nada.
-  const [pools] = useState(() => new Map<string, RouletteItem[]>(initialPool ? [[rouletteQuery(DEFAULT_FILTERS), initialPool]] : []));
+  const [sessions] = useState(() => new Map<string, RouletteSession>(initialPool ? [[rouletteQuery(DEFAULT_FILTERS), { pool: initialPool, completed: false }]] : []));
   const seen = useRef(new Set<string>());
+  const spinning = useRef(false);
   const lastId = useRef<string | null>(null);
   const reelRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLElement>(null);
@@ -85,43 +86,42 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
   }, [phase]);
 
   async function spin() {
-    if (busy) return;
+    if (busy || spinning.current) return;
+    spinning.current = true;
     setMessage("");
     const query = rouletteQuery(filters);
-    let pool = pools.get(query);
-    if (!pool) {
-      setPhase("loading");
-      try {
-        pool = await api.roulettePool(query);
-        // También el grupo vacío: insistir con esos filtros no vuelve a consultar.
-        pools.set(query, pool);
-      } catch (reason) {
-        setMessage(reason instanceof ApiError && reason.status === 429
-          ? "Estamos recibiendo muchas visitas. Espera un momento y vuelve a girar."
-          : "No pudimos cargar los perfumes. Vuelve a intentarlo en un momento.");
+    if (sessions.get(query)?.completed && sessions.get(query)?.pool?.total) {
+      seen.current.clear();
+      sessions.clear();
+    }
+    const session = sessions.get(query) || { pool: null, completed: false };
+    sessions.set(query, session);
+    setPhase("loading");
+    try {
+      const picked = await nextRoulettePick(session, seen.current, lastId.current,
+        cursor => api.roulettePool(rouletteQuery(filters, cursor)));
+      if (!picked) {
+        setMessage(session.pool?.total
+          ? "Ya viste todos los perfumes de estos filtros. Vuelve a girar para empezar de nuevo."
+          : "No hay perfumes con stock para estos filtros. Cambia el presupuesto o quita la categoría o el público, y vuelve a girar.");
         setPhase(result ? "done" : "idle");
         return;
       }
-    }
-    const picked = pickPerfume(pool, seen.current, lastId.current);
-    if (!picked) {
-      setMessage("No hay perfumes con stock para estos filtros. Cambia el presupuesto o quita la categoría o el público, y vuelve a girar.");
+      if (picked.completed) setMessage("Ya viste todos los perfumes de estos filtros. Vuelve a girar para empezar de nuevo.");
+      lastId.current = picked.item.id;
+      setPrevious(result ? { item: result, mystery: !revealed } : null);
+      setDecoys(reelDecoys(picked.pool, picked.item.id));
+      setResult(picked.item);
+      setRevealed(!blind);
+      setPhase("spinning");
+    } catch (reason) {
+      setMessage(reason instanceof ApiError && reason.status === 429
+        ? "Estamos recibiendo muchas visitas. Espera un momento y vuelve a girar."
+        : "No pudimos cargar los perfumes. Vuelve a intentarlo en un momento.");
       setPhase(result ? "done" : "idle");
-      return;
+    } finally {
+      spinning.current = false;
     }
-    // Ya salieron todos: el próximo giro pide un grupo nuevo.
-    if (picked.exhausted) {
-      for (const item of pool) seen.current.delete(item.id);
-      pools.delete(query);
-    } else {
-      seen.current.add(picked.item.id);
-    }
-    lastId.current = picked.item.id;
-    setPrevious(result ? { item: result, mystery: !revealed } : null);
-    setDecoys(reelDecoys(pool, picked.item.id));
-    setResult(picked.item);
-    setRevealed(!blind);
-    setPhase("spinning");
   }
 
   function toggleBlind() {
@@ -154,6 +154,7 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
   const shown = phase === "done" ? result : null;
   const name = shown ? displayName(shown) : "";
   const stores = shown ? rouletteStoreCount(shown) : 0;
+  const price = shown?.minPrice != null ? money.format(shown.minPrice) : "Precio en Mercado Libre";
 
   return (
     <div className={styles.roulette}>
@@ -189,7 +190,7 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
 
         <section ref={resultRef} className={styles.result} aria-label="Resultado">
           <p className="srOnly" role="status">
-            {shown ? (revealed ? `Te tocó ${name}, desde ${money.format(shown.minPrice)}.` : "Ya salió un perfume. Lee las pistas o revélalo.") : ""}
+            {shown ? (revealed ? `Te tocó ${name}, ${price}.` : "Ya salió un perfume. Lee las pistas o revélalo.") : ""}
           </p>
           {shown ? (
             <>
@@ -206,11 +207,11 @@ export function Roulette({ initialPool }: { initialPool: RouletteItem[] | null }
               {revealed ? (
                 <>
                   <h2 className={styles.name}>{name}</h2>
-                  <p className={styles.price}>{money.format(shown.minPrice)} <small>mejor precio hoy</small></p>
+                  <p className={styles.price}>{price} <small>{shown.minPrice != null ? "mejor precio hoy" : "consulta la publicación"}</small></p>
                   <div className={styles.actions}>
                     <Link prefetch={false} className={styles.primary} href={`/perfumes/${encodeURIComponent(shown.id)}`}>Ver ficha</Link>
                     <button type="button" onClick={spin}>Girar otra vez</button>
-                    <a href={whatsappShareUrl(name, shown.id, money.format(shown.minPrice))} target="_blank" rel="noopener noreferrer">Compartir en WhatsApp</a>
+                    <a href={whatsappShareUrl(name, shown.id, price)} target="_blank" rel="noopener noreferrer">Compartir en WhatsApp</a>
                   </div>
                   <OfferList
                     key={shown.id}

@@ -6,7 +6,7 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const load = require("./load-source.cjs");
 const source = file => path.resolve(__dirname, "../src", file);
-const { pickPerfume, reelDecoys, rouletteQuery, rouletteStoreCount, whatsappShareUrl, DEFAULT_FILTERS } = load(source("features/roulette/domain/roulette.ts"));
+const { pickPerfume, nextRoulettePick, reelDecoys, rouletteQuery, rouletteStoreCount, whatsappShareUrl, DEFAULT_FILTERS } = load(source("features/roulette/domain/roulette.ts"));
 
 const pool = (...ids) => ids.map(id => ({ id, imageUrl: `https://img.test/${id}.jpg` }));
 
@@ -16,7 +16,7 @@ test("cada combinación de filtros produce una sola consulta canónica", () => {
   assert.equal(rouletteQuery({ gender: "Masculino", segment: "", budget: "mid" }), "budget=mid&gender=Masculino");
 });
 
-test("no repite perfumes hasta que salieron todos y nunca repite el último", () => {
+test("no repite perfumes y agotar una página no permite elegirlos otra vez", () => {
   const items = pool("a", "b", "c");
   const seen = new Set();
   let last = null;
@@ -27,8 +27,8 @@ test("no repite perfumes hasta que salieron todos y nunca repite el último", ()
     seen.add(item.id);
     last = item.id;
   }
-  for (const value of [0, 0.5, 0.99]) assert.notEqual(pickPerfume(items, seen, last, () => value).item.id, last);
-  assert.equal(pickPerfume(pool("a"), new Set(["a"]), "a").item.id, "a", "con un solo perfume no queda otra opción");
+  assert.equal(pickPerfume(items, seen, last), null);
+  assert.equal(pickPerfume(pool("a"), new Set(["a"]), "a"), null);
   assert.equal(pickPerfume([], new Set(), null), null);
 });
 
@@ -54,12 +54,47 @@ test("la consulta de la ruleta es pública y se renueva con el catálogo y los e
   const calls = [];
   t.mock.method(global, "fetch", async (url, init) => { calls.push({ url, ...init }); return Response.json({ total: 1, items: [{ id: "a" }] }); });
   const { api } = load(source("shared/api/client.ts"));
-  assert.deepEqual(await api.roulettePool("budget=low"), [{ id: "a" }]);
+  assert.deepEqual(await api.roulettePool("budget=low"), { total: 1, items: [{ id: "a" }] });
   assert.match(calls[0].url, /\/catalog\/roulette\?budget=low$/);
   assert.deepEqual(calls[0].next, { revalidate: 300, tags: ["catalog", "home"] });
-  // Next usa el menor plazo de la ruta: la página pide el suyo para durar una hora.
-  await api.roulettePool("budget=low", 3600);
-  assert.equal(calls[1].next.revalidate, 3600);
+  await api.roulettePool("budget=low&seed=42&page=1");
+  assert.equal(calls[1].next.revalidate, 300);
+  assert.match(calls[1].url, /seed=42&page=1$/);
+});
+
+test("recorre todas las páginas sin repetir, conserva semilla y no consulta en cada giro", async () => {
+  const items = pool(...Array.from({ length: 451 }, (_, i) => `p${i}`));
+  const calls = [];
+  const fetchPool = async (cursor = { seed: 42, page: 0 }) => {
+    calls.push(cursor);
+    return { total: 451, seed: cursor.seed, page: cursor.page, hasMore: cursor.page < 2, items: items.slice(cursor.page * 200, (cursor.page + 1) * 200) };
+  };
+  const session = { pool: await fetchPool(), completed: false };
+  const seen = new Set();
+  let last = null;
+  for (let i = 0; i < 451; i++) {
+    const picked = await nextRoulettePick(session, seen, last, fetchPool, () => 0.5);
+    assert.notEqual(picked.item.id, last);
+    assert.equal(seen.size, i + 1);
+    assert.equal(picked.completed, i === 450);
+    last = picked.item.id;
+  }
+  assert.deepEqual(calls, [{ seed: 42, page: 0 }, { seed: 42, page: 1 }, { seed: 42, page: 2 }]);
+  assert.equal(await nextRoulettePick(session, seen, last, fetchPool), null);
+  assert.equal(calls.length, 3);
+  assert.equal(rouletteQuery(DEFAULT_FILTERS, { seed: 42, page: 1 }), "budget=low&segment=arabic&gender=Unisex&seed=42&page=1");
+});
+
+test("cambiar filtros conserva los vistos y un fallo al pedir página permite reintentar", async () => {
+  const seen = new Set(["a", "b"]);
+  const session = { pool: { total: 3, seed: 42, page: 0, hasMore: true, items: pool("a", "b") }, completed: false };
+  await assert.rejects(nextRoulettePick(session, seen, "b", async () => { throw new Error("sin red"); }));
+  assert.equal(session.pool.page, 0);
+  const picked = await nextRoulettePick(session, seen, "b", async cursor => ({ total: 3, ...cursor, hasMore: false, items: pool("c") }));
+  assert.equal(picked.item.id, "c");
+  assert.equal(picked.completed, true);
+  const empty = { pool: { total: 0, seed: 1, page: 0, hasMore: false, items: [] }, completed: false };
+  assert.equal(await nextRoulettePick(empty, new Set(), null, async () => { throw new Error("no debe consultar"); }), null);
 });
 
 test("la lista de la ruleta pone Mercado Libre primero, sin etiqueta de afiliado", () => {

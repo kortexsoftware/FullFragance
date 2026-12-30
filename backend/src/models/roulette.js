@@ -2,13 +2,13 @@ const { getProducts } = require("./catalogRepository");
 const { getSearchIndex } = require("./catalogSearch");
 const { pricesForProduct } = require("./priceService");
 const { PERFUME_SEGMENTS } = require("./perfumeSegments");
-const { isComparable } = require("./comparable");
 const affiliateRepository = require("./affiliateRepository");
-const { rouletteCache } = require("./priceCaches");
+const { rouletteCache, rouletteDeckCache } = require("./priceCaches");
 
 // Perfumes que viajan por combinación de filtros. El navegador elige dentro de
 // este grupo, así que girar la ruleta no vuelve a consultar el backend.
-const POOL_SIZE = 60;
+const POOL_SIZE = 200;
+const CACHE_WINDOW_MS = 300000;
 const MAX_IMAGES = 3;
 // Algunas tiendas publican precios de relleno (ej. $9.999.999).
 const MAX_REALISTIC_PRICE = 3000000;
@@ -22,10 +22,13 @@ const GENDERS = new Set(["Masculino", "Femenino", "Unisex"]);
 // Lo desconocido se ignora, igual que en la búsqueda del catálogo. Así también
 // se acota la cantidad de claves posibles en el caché.
 function parseRouletteParams(query = {}) {
+  const integer = (value, fallback, max) => typeof value === "string" && /^\d{1,10}$/.test(value) && Number(value) <= max ? Number(value) : fallback;
   return {
     budget: Object.hasOwn(BUDGETS, String(query.budget)) ? String(query.budget) : "any",
     segment: PERFUME_SEGMENTS.includes(query.segment) ? query.segment : "",
     gender: GENDERS.has(query.gender) ? query.gender : "",
+    seed: integer(query.seed, Math.floor(Date.now() / CACHE_WINDOW_MS), 4294967295),
+    page: integer(query.page, 0, 1000000),
   };
 }
 
@@ -49,19 +52,41 @@ function shuffle(values, random) {
   return result;
 }
 
-async function buildPool({ budget, segment, gender }, random) {
+// Mezcla reproducible en memoria, sin ORDER BY random() ni consultas por giro.
+function seededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state += 0x6D2B79F5;
+    let value = Math.imul(state ^ state >>> 15, 1 | state);
+    value ^= value + Math.imul(value ^ value >>> 7, 61 | value);
+    return ((value ^ value >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+async function buildDeck({ budget, segment, gender, seed }) {
   const [index, products, links] = await Promise.all([getSearchIndex(), getProducts(), affiliateRepository.activeByProduct()]);
   const candidates = index.flatMap((entry) => {
     const { product, prices } = entry.item;
-    if (!isComparable(product) || entry.isSet || product.priceIsMock || !product.imageUrl) return [];
+    if (entry.isSet || product.priceIsMock || !product.imageUrl) return [];
     if ((segment && entry.segment !== segment) || (gender && entry.gender !== gender)) return [];
     const best = buyableOffers(prices)[0];
-    return best && BUDGETS[budget](best.price) ? [entry] : [];
+    const affiliateLinks = [...new Set([product.id, ...(product.aliases || [])])].flatMap(id => links.get(id) || []);
+    const knownPrices = [best?.price, ...affiliateLinks.map(link => link.manualPrice)]
+      .filter(price => price > 0 && price < MAX_REALISTIC_PRICE);
+    const minPrice = knownPrices.length ? Math.min(...knownPrices) : null;
+    return (best || affiliateLinks.length) && (budget === "any" || (minPrice !== null && BUDGETS[budget](minPrice)))
+      ? [{ entry, affiliateLinks, minPrice }] : [];
   });
 
   // El índice no guarda los enlaces a las tiendas: se completan sólo para los elegidos.
   const byId = new Map(products.map((product) => [product.id, product]));
-  const items = shuffle(candidates, random).slice(0, POOL_SIZE).map((entry) => {
+  candidates.sort((a, b) => a.entry.item.product.id.localeCompare(b.entry.item.product.id));
+  return { candidates: shuffle(candidates, seededRandom(seed)), byId, seed };
+}
+
+function buildPool(deck, page) {
+  const { candidates, byId, seed } = deck;
+  const items = candidates.slice(page * POOL_SIZE, (page + 1) * POOL_SIZE).map(({ entry, affiliateLinks, minPrice }) => {
     const product = byId.get(entry.item.product.id);
     const offers = buyableOffers(pricesForProduct(product));
     return {
@@ -73,19 +98,22 @@ async function buildPool({ budget, segment, gender }, random) {
       segment: entry.segment,
       imageUrl: product.imageUrl,
       imageUrls: (product.imageUrls || []).slice(0, MAX_IMAGES),
-      minPrice: offers[0].price,
+      minPrice,
       offers: offers.map(({ storeId, storeName, price, productUrl }) => ({ storeId, storeName, price, productUrl })),
-      affiliateLinks: [...new Set([product.id, ...(product.aliases || [])])]
-        .flatMap((id) => links.get(id) || [])
+      affiliateLinks: affiliateLinks
         .map(({ id, affiliateUrl, manualPrice }) => ({ id, affiliateUrl, manualPrice })),
     };
   });
-  return { total: candidates.length, items };
+  return { total: candidates.length, items, seed, page, hasMore: (page + 1) * POOL_SIZE < candidates.length };
 }
 
-function getRoulettePool(query, random = Math.random) {
+function getRoulettePool(query) {
   const filters = parseRouletteParams(query);
-  return rouletteCache.getOrLoad(`${filters.budget}|${filters.segment}|${filters.gender}`, () => buildPool(filters, random));
+  const key = `${filters.budget}|${filters.segment}|${filters.gender}|${filters.seed}`;
+  return rouletteCache.getOrLoad(`${key}|${filters.page}`, async () => {
+    const deck = await rouletteDeckCache.getOrLoad(key, () => buildDeck(filters));
+    return buildPool(deck, filters.page);
+  });
 }
 
 module.exports = { getRoulettePool, parseRouletteParams, POOL_SIZE };

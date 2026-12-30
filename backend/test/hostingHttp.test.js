@@ -36,7 +36,8 @@ test("public reads expose TTL and ETag; conditional reads return 304; private ro
     ]) {
       const response = await fetch(base + path);
       assert.equal(response.status, 200, path);
-      assert.equal(response.headers.get("cache-control"), `public, max-age=${age}, stale-while-revalidate=${stale}`, path);
+      const sharedAge = path.startsWith("/api/catalog/roulette") ? `, s-maxage=${age}` : "";
+      assert.equal(response.headers.get("cache-control"), `public, max-age=${age}${sharedAge}, stale-while-revalidate=${stale}`, path);
       assert.ok(response.headers.get("etag"), path);
       // Native fetch adds Cache-Control: no-cache for conditional requests.
       const status = await new Promise((resolve, reject) => {

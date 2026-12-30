@@ -119,10 +119,12 @@ export type RouletteItem = {
   segment: "designer" | "niche" | "arabic";
   imageUrl?: string | null;
   imageUrls?: string[];
-  minPrice: number;
+  minPrice: number | null;
   offers: { storeId: string; storeName: string; price: number; productUrl?: string | null }[];
   affiliateLinks: Pick<AffiliateLink, "id" | "affiliateUrl" | "manualPrice">[];
 };
+
+export type RoulettePool = { total: number; items: RouletteItem[]; seed: number; page: number; hasMore: boolean };
 
 export type CatalogSearchResult = {
   items: Comparison[];

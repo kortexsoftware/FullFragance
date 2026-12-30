@@ -1,5 +1,5 @@
 // El catálogo guarda también los perfumes de una sola tienda. Las secciones que
-// prometen comparar u ofrecer (bajas de precio, ruleta, recomendaciones) usan
+// prometen comparar u ofrecer (bajas de precio, recomendaciones) usan
 // este filtro para mostrar sólo los que están en 2 o más.
 const MIN_COMPARABLE_STORES = 2;
 
