@@ -173,9 +173,10 @@ export function HealthSection() {
     : vercelState === "ERROR" || vercelState === "CANCELED" ? "danger"
     : vercelState && vercelState !== "READY" ? "warn" : "ok";
   const failedJobs = health?.syncJobs.filter((job) => job.status === "failed") ?? [];
+  const partialJobs = health?.syncJobs.filter((job) => job.status === "partial") ?? [];
   const staleStores = health?.catalog.stores.filter((store) => store.rows && store.lastSyncAt && now - new Date(store.lastSyncAt).getTime() > STALE_SYNC_MS) ?? [];
   const catalogTone: Tone = !health ? "off" : !health.catalog.cached && !health.catalog.building ? "warn"
-    : failedJobs.length || staleStores.length ? "warn" : "ok";
+    : failedJobs.length || partialJobs.length || staleStores.length ? "warn" : "ok";
 
   const versionsMatch = FRONTEND_COMMIT && health?.backend.commit ? FRONTEND_COMMIT === health.backend.commit : null;
   const renderBandwidth = render?.bandwidth && "usedBytes" in render.bandwidth ? render.bandwidth : null;
@@ -208,7 +209,7 @@ export function HealthSection() {
         <StatusTile icon="database" title="Base de datos · Neon" tone={databaseTone}
           detail={health ? (health.database.latencyMs !== null ? `Responde en ${health.database.latencyMs} ms` : health.database.error ?? "—") : "Consultando…"} />
         <StatusTile icon="sync" title="Catálogo y scrapers" tone={catalogTone}
-          detail={health ? `${number(health.catalog.products ?? 0)} productos${failedJobs.length ? ` · ${failedJobs.length} sync fallida` : ""}${staleStores.length ? ` · ${staleStores.length} sin actualizar` : ""}` : "Consultando…"} />
+          detail={health ? `${number(health.catalog.products ?? 0)} productos${failedJobs.length ? ` · ${failedJobs.length} sync fallida` : ""}${partialJobs.length ? ` · ${partialJobs.length} parcial` : ""}${staleStores.length ? ` · ${staleStores.length} sin actualizar` : ""}` : "Consultando…"} />
       </div>
 
       <Panel title="Consumo de los planes gratis" meta="Verde < 70 % · amarillo < 90 % · rojo ≥ 90 %">
@@ -276,7 +277,7 @@ export function HealthSection() {
                         <td>{storeName(store.source)}</td>
                         <td>{store.rows === null ? "—" : number(store.rows)}</td>
                         <td className={stale ? styles.alertWarning : undefined}>{ago(store.lastSyncAt, now)}</td>
-                        <td>{job ? <span className={`${styles.state} ${job.status === "failed" ? styles.stateError : job.status === "completed" ? styles.stateOk : styles.stateRunning}`} title={job.error ?? undefined}>{job.status === "failed" ? "falló" : job.status === "completed" ? "ok" : "en curso"}</span> : "—"}</td>
+                        <td>{job ? <span className={`${styles.state} ${job.status === "failed" ? styles.stateError : job.status === "completed" ? styles.stateOk : styles.stateRunning}`} title={job.error ?? undefined}>{job.status === "failed" ? "falló" : job.status === "partial" ? "parcial" : job.status === "completed" ? "ok" : "en curso"}</span> : "—"}</td>
                         <td>{store.origin === "snapshot" ? "comprimida" : store.origin === "rows" ? "filas" : "—"}</td>
                       </tr>
                     );
@@ -285,6 +286,9 @@ export function HealthSection() {
               </table>
             </div>
           ) : <div className={styles.skeletonBlock} />}
+          {[...failedJobs, ...partialJobs].map((job) => <p key={job.source} className={styles.healthHint}>
+            <strong>{storeName(job.source)}:</strong> {job.error ?? "sin detalle"}
+          </p>)}
           {health && <p className={styles.healthHint}>
             Catálogo armado {ago(health.catalog.lastBuildAt, now)}{health.catalog.lastBuildMs !== null ? ` en ${number(health.catalog.lastBuildMs / 1000, 1)} s` : ""}.
             Los jobs se guardan en memoria: tras un reinicio de Render la columna “Último job” queda vacía hasta la próxima sincronización.

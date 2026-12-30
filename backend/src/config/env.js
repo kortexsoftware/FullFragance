@@ -90,8 +90,10 @@ module.exports = {
   alishaUserAgent:
     process.env.ALISHA_USER_AGENT ||
     "FullFragranceCatalogBot/1.0 (+catalog comparison; contact: admin@fullfragrance.local)",
-  alishaMinDelayMs: Number(process.env.ALISHA_MIN_DELAY_MS || 500),
-  alishaMaxDelayMs: Number(process.env.ALISHA_MAX_DELAY_MS || 1000),
+  // Alisha, Silk, Elite y Le Paris usan el products.json de Shopify, que limita
+  // con HTTP 429 mucho antes que otras rutas: se espacian las páginas como en L'Odoro.
+  alishaMinDelayMs: Number(process.env.ALISHA_MIN_DELAY_MS || 12000),
+  alishaMaxDelayMs: Number(process.env.ALISHA_MAX_DELAY_MS || 15000),
   alishaRequestTimeoutMs: Number(process.env.ALISHA_REQUEST_TIMEOUT_MS || 20000),
   alishaFixtureDir: process.env.ALISHA_FIXTURE_DIR || "",
   alishaCollectionUrl:
@@ -100,8 +102,8 @@ module.exports = {
   silkUserAgent:
     process.env.SILK_USER_AGENT ||
     "FullFragranceCatalogBot/1.0 (+catalog comparison; contact: admin@fullfragrance.local)",
-  silkMinDelayMs: Number(process.env.SILK_MIN_DELAY_MS || 500),
-  silkMaxDelayMs: Number(process.env.SILK_MAX_DELAY_MS || 1000),
+  silkMinDelayMs: Number(process.env.SILK_MIN_DELAY_MS || 12000),
+  silkMaxDelayMs: Number(process.env.SILK_MAX_DELAY_MS || 15000),
   silkRequestTimeoutMs: Number(process.env.SILK_REQUEST_TIMEOUT_MS || 20000),
   silkCollectionUrl:
     process.env.SILK_COLLECTION_URL ||
@@ -109,8 +111,8 @@ module.exports = {
   eliteUserAgent:
     process.env.ELITE_USER_AGENT ||
     "FullFragranceCatalogBot/1.0 (+catalog comparison; contact: admin@fullfragrance.local)",
-  eliteMinDelayMs: Number(process.env.ELITE_MIN_DELAY_MS || 500),
-  eliteMaxDelayMs: Number(process.env.ELITE_MAX_DELAY_MS || 1000),
+  eliteMinDelayMs: Number(process.env.ELITE_MIN_DELAY_MS || 12000),
+  eliteMaxDelayMs: Number(process.env.ELITE_MAX_DELAY_MS || 15000),
   eliteRequestTimeoutMs: Number(process.env.ELITE_REQUEST_TIMEOUT_MS || 20000),
   eliteCollectionUrl:
     process.env.ELITE_COLLECTION_URL ||
@@ -118,8 +120,8 @@ module.exports = {
   leparisUserAgent:
     process.env.LEPARIS_USER_AGENT ||
     "FullFragranceCatalogBot/1.0 (+catalog comparison; contact: admin@fullfragrance.local)",
-  leparisMinDelayMs: Number(process.env.LEPARIS_MIN_DELAY_MS || 500),
-  leparisMaxDelayMs: Number(process.env.LEPARIS_MAX_DELAY_MS || 1000),
+  leparisMinDelayMs: Number(process.env.LEPARIS_MIN_DELAY_MS || 12000),
+  leparisMaxDelayMs: Number(process.env.LEPARIS_MAX_DELAY_MS || 15000),
   leparisRequestTimeoutMs: Number(process.env.LEPARIS_REQUEST_TIMEOUT_MS || 20000),
   leparisCollectionUrl:
     process.env.LEPARIS_COLLECTION_URL ||
@@ -277,7 +279,10 @@ module.exports = {
   // Reintentos por solicitud cuando una tienda responde HTTP 429. Sin tope, una
   // tienda que limita siempre dejaba su sincronización "en curso" para siempre
   // y ocupaba uno de los tres cupos de la cola.
-  scraperRateLimitRetries: Math.max(0, Number(process.env.SCRAPER_RATE_LIMIT_RETRIES ?? 2)),
+  scraperRateLimitRetries: Math.max(0, Number(process.env.SCRAPER_RATE_LIMIT_RETRIES || 3)),
+  // Una sincronización que trae menos de esta fracción de lo ya guardado no
+  // reemplaza el catálogo de la tienda: queda como parcial. 0 lo desactiva.
+  scraperMinCatalogRatio: Math.min(1, Math.max(0, Number(process.env.SCRAPER_MIN_CATALOG_RATIO || 0.7))),
 
   // ── Scheduler de scraping (cron) ─────────────────────────────────
   catalogWarmupEnabled: process.env.CATALOG_WARMUP_ENABLED !== "false",

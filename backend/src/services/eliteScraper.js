@@ -1,4 +1,5 @@
 const { stripHtml } = require("../utils/text");
+const { shopifyRetryDelayMs } = require("../utils/shopifyRateLimit");
 const {
   eliteUserAgent,
   eliteMinDelayMs,
@@ -69,9 +70,10 @@ async function fetchJson(url, retryCount = 0) {
     clearTimeout(timeout);
   }
   if (response.status === 429) {
-    const retryAfter = Number(response.headers.get("retry-after") || 0);
-    if (retryCount < scraperRateLimitRetries && retryAfter > 0 && retryAfter <= 60) {
-      await sleep(retryAfter * 1000);
+    const wait = shopifyRetryDelayMs(response.headers.get("retry-after"), retryCount, scraperRateLimitRetries);
+    if (wait !== null) {
+      await response.body?.cancel();
+      await sleep(wait);
       return fetchJson(safeUrl, retryCount + 1);
     }
     throw new Error("Elite Perfumes limitó temporalmente las solicitudes (HTTP 429).");

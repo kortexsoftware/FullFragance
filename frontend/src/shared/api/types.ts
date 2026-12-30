@@ -203,7 +203,7 @@ export type AssistantStoreItem = {
 export type AssistantResult = (Comparison & { type: "catalog" }) | AssistantStoreItem;
 
 export type Recommendation = { product: ApiProduct; score: number | null; matchedNotes: ApiNote[]; reason: string };
-export type SyncJob = { id: string; source: string; status: "running" | "completed" | "failed"; currentPage: number; totalPages: number; scanned: number; imported: number; targetProducts: number | null; error: string | null; phase?: "queued" | "scraping" | "saving" | "completed" | "failed"; scrapeDurationMs?: number | null; saveDurationMs?: number | null };
+export type SyncJob = { id: string; source: string; status: "running" | "completed" | "partial" | "failed"; currentPage: number; totalPages: number; scanned: number; imported: number; targetProducts: number | null; error: string | null; phase?: "queued" | "scraping" | "saving" | "completed" | "partial" | "failed"; scrapeDurationMs?: number | null; saveDurationMs?: number | null };
 export type OutboundClickMetrics = {
   total: number;
   mercadolibre: number;

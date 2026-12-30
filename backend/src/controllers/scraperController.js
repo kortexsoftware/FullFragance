@@ -1,4 +1,4 @@
-const { upsertProduct, listProducts, replaceProducts } = require("../data/catalogDatabase");
+const { upsertProduct, listProducts } = require("../data/catalogDatabase");
 const { invalidateCatalogCache } = require("../models/catalogRepository");
 const { scrapeProductOrFallback, scrapePerfumeCatalog } = require("../services/falabellaScraper");
 const {
@@ -128,7 +128,7 @@ async function syncRipleyPerfumeCatalog(req, res, next) {
     const results = await scrapeRipleyPerfumeCatalog(maxProducts);
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
-      await replaceProducts("ripley-cl", products);
+      for (const product of products) await upsertProduct(product);
       invalidateCatalogCache("ripley-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(results.every((result) => result.ok) ? 200 : 207).json({ results });
@@ -471,7 +471,7 @@ async function syncParis(req, res, next) {
     const results = await scrapeParisPerfumeCatalog(maxProducts);
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
-      await replaceProducts("paris-cl", products);
+      for (const product of products) await upsertProduct(product);
       invalidateCatalogCache("paris-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(200).json({ results });
@@ -504,7 +504,7 @@ async function syncAbc(req, res, next) {
     const results = await scrapeAbcPerfumeCatalog(maxProducts);
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
-      await replaceProducts("abc-cl", products);
+      for (const product of products) await upsertProduct(product);
       invalidateCatalogCache("abc-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(200).json({ results });
@@ -537,7 +537,7 @@ async function syncPreunic(req, res, next) {
     const results = await scrapePreunicPerfumeCatalog(maxProducts);
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
-      await replaceProducts("preunic-cl", products);
+      for (const product of products) await upsertProduct(product);
       invalidateCatalogCache("preunic-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(200).json({ results });
@@ -570,7 +570,7 @@ async function syncLodoro(req, res, next) {
     const results = await scrapeLodoroPerfumeCatalog(maxProducts);
     const products = results.filter((result) => result.ok).map((result) => result.product);
     if (products.length) {
-      await replaceProducts("lodoro-cl", products);
+      for (const product of products) await upsertProduct(product);
       invalidateCatalogCache("lodoro-cl", results.filter(result => result.ok).map(result => result.product));
     }
     res.status(200).json({ results });

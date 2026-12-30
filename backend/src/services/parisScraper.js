@@ -388,6 +388,7 @@ async function scrapeDirectCatalogPage(page = 1) {
       totalPages: 1,
       scanned: products.length,
       directTotal: directTotal || products.length,
+      incomplete: `${apiError.message} El listado HTML sólo trae la primera página.`,
     };
   }
 }
