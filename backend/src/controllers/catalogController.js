@@ -100,7 +100,7 @@ async function priceDrops(_req, res, next) {
 async function roulette(req, res, next) {
   try {
     const pool = await getRoulettePool(req.query);
-    catalogCacheHeader(res, 300);
+    res.set("Cache-Control", "public, max-age=300, s-maxage=300, stale-while-revalidate=300");
     res.json(pool);
   } catch (err) {
     next(err);

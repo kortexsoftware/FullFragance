@@ -7,8 +7,8 @@ import { DEFAULT_FILTERS, rouletteQuery } from "@/features/roulette/domain/roule
 import styles from "./ruleta.module.css";
 
 // El grupo inicial viaja en la página (ISR): el primer giro no consulta el backend.
-// Una hora para ahorrar créditos; un cambio en el catálogo la renueva antes.
-export const revalidate = 3600;
+// Se renueva junto con la ventana del backend; el primer giro sigue siendo local.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Ruleta de perfumes: descubre uno a ciegas",
