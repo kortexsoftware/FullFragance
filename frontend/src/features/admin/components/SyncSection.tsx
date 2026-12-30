@@ -8,13 +8,14 @@ import { AdminIcon } from "./AdminIcon";
 import { Panel, SectionHeader } from "./ui";
 import styles from "./admin.module.css";
 
-type StatusKey = "done" | "pending" | "running" | "failed";
+type StatusKey = "done" | "pending" | "running" | "partial" | "failed";
 type FilterKey = "all" | StatusKey;
 
 function statusOf(store: AdminStore, count: number, syncState: Record<string, StoreSyncState>): StatusKey {
   const state = syncState[store.source];
   if (state?.running) return "running";
   if (state?.failed) return "failed";
+  if (state?.job?.status === "partial") return "partial";
   return count > 0 ? "done" : "pending";
 }
 
@@ -23,6 +24,7 @@ const FILTER_LABELS: Record<FilterKey, string> = {
   done: "Completadas",
   pending: "Sin hacer",
   running: "En curso",
+  partial: "Parciales",
   failed: "Con errores",
 };
 
@@ -33,7 +35,8 @@ function StoreSyncCard({ store, count }: { store: AdminStore; count: number }) {
     ? Math.min(100, Math.round((job.imported / job.targetProducts) * 100))
     : job?.status === "completed" ? 100 : null;
   const done = job?.status === "completed";
-  const state = running ? "En curso" : failed ? "Error" : done ? "Completado" : "Listo";
+  const partial = !running && job?.status === "partial";
+  const state = running ? "En curso" : failed ? "Error" : partial ? "Parcial" : done ? "Completado" : "Listo";
 
   return (
     <article
@@ -46,7 +49,7 @@ function StoreSyncCard({ store, count }: { store: AdminStore; count: number }) {
           <h3>{store.name}</h3>
           <small>{store.domain} · {store.protocol}</small>
         </div>
-        <span className={`${styles.state} ${running ? styles.stateRunning : failed ? styles.stateError : done ? styles.stateOk : ""}`}>{state}</span>
+        <span className={`${styles.state} ${running ? styles.stateRunning : failed ? styles.stateError : partial ? styles.stateRunning : done ? styles.stateOk : ""}`}>{state}</span>
       </header>
 
       <p className={styles.storeCount}>
@@ -86,14 +89,14 @@ export function SyncSection() {
   }, [items, syncState]);
 
   const filterCounts = useMemo(() => {
-    const result: Record<FilterKey, number> = { all: storesWithStatus.length, done: 0, pending: 0, running: 0, failed: 0 };
+    const result: Record<FilterKey, number> = { all: storesWithStatus.length, done: 0, pending: 0, running: 0, partial: 0, failed: 0 };
     for (const entry of storesWithStatus) result[entry.status] += 1;
     return result;
   }, [storesWithStatus]);
 
-  // "En curso" y "Con errores" solo aparecen si hay al menos una tienda en ese estado:
+  // "En curso", "Parciales" y "Con errores" solo aparecen si hay al menos una tienda en ese estado:
   // evita ensuciar el filtro con categorías vacías la mayoría del tiempo.
-  const visibleFilters: FilterKey[] = (["all", "done", "pending", "running", "failed"] as FilterKey[])
+  const visibleFilters: FilterKey[] = (["all", "done", "pending", "running", "partial", "failed"] as FilterKey[])
     .filter((key) => key === "all" || key === "done" || key === "pending" || filterCounts[key] > 0);
 
   const visibleStores = filter === "all" ? storesWithStatus : storesWithStatus.filter((entry) => entry.status === filter);

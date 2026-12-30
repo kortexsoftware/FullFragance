@@ -1,9 +1,9 @@
 const { randomUUID } = require("crypto");
 const ownOffers = require('../data/ownOffersDatabase');
-const { replaceProducts, readCatalogSingles } = require("../data/catalogDatabase");
+const { replaceProducts, readCatalogSingles, listCatalogFingerprints } = require("../data/catalogDatabase");
 const { invalidateCatalogCache, loadCatalogRows } = require("../models/catalogRepository");
 const { splitStoreProducts, mergeRows } = require("../models/catalogPrune");
-const { catalogMinStores, scraperDisabledStores = [] } = require("../config/env");
+const { catalogMinStores, scraperDisabledStores = [], scraperMinCatalogRatio } = require("../config/env");
 const { scrapeDirectCatalogPage: scrapeFalabellaPage } = require("./falabellaScraper");
 const { scrapeDirectCatalogPage: scrapeRipleyPage } = require("./ripleyScraper");
 const { scrapeDirectCatalogPage: scrapeAlishaPage } = require("./alishaScraper");
@@ -91,6 +91,35 @@ function publicJob(job) {
   };
 }
 
+// Corrida que no alcanza para reemplazar el catálogo guardado de la tienda.
+function partial(reason) {
+  return Object.assign(new Error(reason), { partial: true });
+}
+
+async function storedCount(source) {
+  // La huella es "cantidad|último last_seen_at".
+  return Number.parseInt((await listCatalogFingerprints()).get(source), 10) || 0;
+}
+
+// Evita que una corrida cortada o disminuida borre productos buenos. Si no se
+// puede saber cuántos hay guardados, el error detiene la corrida sin escribir.
+async function assertEnoughProducts(job, count) {
+  const stored = await storedCount(job.source);
+  if (!stored) return;
+  if (job.incomplete) throw partial(job.incomplete);
+  if (count < stored * scraperMinCatalogRatio) {
+    throw partial(`Trajo ${count} productos y hay ${stored} guardados (mínimo ${Math.round(scraperMinCatalogRatio * 100)} %).`);
+  }
+}
+
+async function partialMessage(job, error) {
+  const stored = await storedCount(job.source).catch(() => null);
+  const kept = stored === null ? "No se modificó el catálogo guardado."
+    : stored ? `Se conservó el catálogo anterior (${stored} productos).`
+    : "No había un catálogo anterior y no se guardó nada.";
+  return `${error.message} ${kept}`;
+}
+
 async function run(job) {
   const products = new Map();
   const scrapeStarted = Date.now();
@@ -99,7 +128,10 @@ async function run(job) {
   try {
     await ownOffers.startRun(job);
     for (let page = 1; page <= job.totalPages; page += 1) {
-      const result = await job.scrapePage(page);
+      let result;
+      try { result = await job.scrapePage(page); }
+      catch (error) { throw partial(error.message); }
+      if (result.incomplete) job.incomplete = result.incomplete;
       job.totalPages = result.totalPages;
       job.currentPage = page;
       job.scanned += result.scanned;
@@ -110,6 +142,7 @@ async function run(job) {
       job.imported = products.size;
     }
     job.scrapeDurationMs = Date.now() - scrapeStarted;
+    if (job.guarded) await assertEnoughProducts(job, products.size);
     job.phase = "saving";
     saveStarted = Date.now();
     const { keep, singles } = await withoutSingleStore(job.source, [...products.values()]);
@@ -121,9 +154,11 @@ async function run(job) {
     await ownOffers.finishRun(job);
     job.status = "completed";
   } catch (error) {
-    job.status = "failed";
-    job.error = error.message;
-    await ownOffers.failRun(job, error).catch(err => console.warn('[own-offers] failed run cleanup:', err.message));
+    const message = error.partial ? await partialMessage(job, error) : error.message;
+    // El estado final se publica después de cerrar la corrida en la base.
+    await ownOffers.failRun(job, { message }, error.partial ? "partial" : "failed").catch(err => console.warn('[own-offers] failed run cleanup:', err.message));
+    job.error = message;
+    job.status = error.partial ? "partial" : "failed";
   } finally {
     if (saveStarted === undefined) job.scrapeDurationMs = Date.now() - scrapeStarted;
     else job.saveDurationMs = Date.now() - saveStarted;
@@ -178,13 +213,15 @@ function startCatalogSync(source) {
   const activeId = activeBySource.get(source);
   if (activeId) return publicJob(jobs.get(activeId));
   const job = createJob(source, scrapers[source]);
+  job.guarded = true;
   pending.push(job);
   setImmediate(drainQueue);
   return publicJob(job);
 }
 
 // Guarda productos ya obtenidos fuera del servidor (archivo de Ripley) por el
-// mismo camino que una sincronización: observaciones, replaceProducts, caché y
+// mismo camino que una sincronización, salvo el mínimo de productos (la carga
+// tiene su propio límite y «forzar»): observaciones, replaceProducts, caché y
 // aviso al frontend. No espera la cola: no consulta ninguna tienda. `saved`
 // distingue un fallo previo a guardar de uno posterior.
 async function importCatalogProducts(source, products) {

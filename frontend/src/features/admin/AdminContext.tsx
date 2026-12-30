@@ -104,6 +104,13 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         job = await api.syncJob(job.id);
       }
       if (job.status === "failed") throw new ApiError(job.error || `Falló la sincronización de ${store.name}.`, 500);
+      if (job.status === "partial") {
+        // No se guardó nada: el catálogo anterior sigue publicado.
+        const message = job.error || "Corrida incompleta: se conservó el catálogo anterior.";
+        patchStore(store.source, { job, message });
+        log(`${store.name}: corrida parcial. ${message}`, "error");
+        return;
+      }
       patchStore(store.source, { job, message: `${job.imported} productos importados` });
       log(`${store.name}: ${job.imported} productos importados`, "sync");
       if (refreshCatalog) await loadCatalog();

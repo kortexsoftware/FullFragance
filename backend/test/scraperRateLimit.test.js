@@ -7,7 +7,7 @@ const realSetTimeout = global.setTimeout;
 const waits = [];
 const { scraperRateLimitRetries } = require("../src/config/env");
 
-const STORES = ["alisha", "elite", "falabella", "hites", "leparis", "paris", "ripley", "silk"];
+const STORES = ["abc", "alisha", "elite", "falabella", "hites", "leparis", "paris", "ripley", "silk"];
 
 function setup(t, respond) {
   waits.length = 0;
@@ -49,4 +49,26 @@ test("un 429 pasajero se recupera respetando Retry-After", async (t) => {
   assert.equal(products.length, 1);
   assert.equal(calls(), 2);
   assert.ok(waits.includes(60000));
+});
+
+test("abc: un 429 en las fichas detiene la corrida en vez de esperar por cada una", async (t) => {
+  const fichas = Array.from({ length: 12 }, (_, i) => `https://www.abc.cl/perfume-${i}/${1000 + i}.html`);
+  const xml = (urls) => new Response(`<urlset>${urls.map((url) => `<loc>${url}</loc>`).join("")}</urlset>`);
+  const calls = setup(t, (url) => {
+    if (url.endsWith("sitemap_index.xml")) return xml(["https://www.abc.cl/sitemap_0-product.xml"]);
+    if (url.endsWith("-product.xml")) return xml(fichas);
+    return limited();
+  });
+  await assert.rejects(require("../src/services/abcScraper").scrapeDirectCatalogPage(1), /HTTP 429/);
+  assert.equal(calls(), 2 + scraperRateLimitRetries + 1);
+});
+
+test("shopify: espera lo que pide la tienda y nunca reintenta antes", () => {
+  const { shopifyRetryDelayMs } = require("../src/utils/shopifyRateLimit");
+  assert.equal(shopifyRetryDelayMs("90", 0, 3), 90000);
+  assert.equal(shopifyRetryDelayMs(null, 0, 3), 60000);
+  const date = shopifyRetryDelayMs(new Date(Date.now() + 30000).toUTCString(), 0, 3);
+  assert.ok(date >= 28000 && date <= 31000);
+  assert.equal(shopifyRetryDelayMs("3600", 0, 3), null);
+  assert.equal(shopifyRetryDelayMs("1", 3, 3), null);
 });

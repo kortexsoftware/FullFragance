@@ -9,6 +9,7 @@ const {
   abcPerfumesUrl,
   abcSitemapIndexUrl,
   abcSitemapCacheTtlMs,
+  scraperRateLimitRetries,
 } = require("../config/env");
 
 // ABC prohíbe expresamente las URLs con ?page= y las fichas con ?pid=.
@@ -56,7 +57,7 @@ async function waitForRateLimit() {
   await sleep(Math.max(0, lastRequestAt + delay - Date.now()));
 }
 
-async function fetchPage(url) {
+async function fetchPage(url, retryCount = 0) {
   const safeUrl = assertAbcUrl(url);
   if (abcFixtureDir) {
     return {
@@ -87,11 +88,11 @@ async function fetchPage(url) {
 
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after") || 0);
-    if (retryAfter > 0 && retryAfter <= 60) {
+    if (retryCount < scraperRateLimitRetries && retryAfter > 0 && retryAfter <= 60) {
       await sleep(retryAfter * 1000);
-      return fetchPage(safeUrl);
+      return fetchPage(safeUrl, retryCount + 1);
     }
-    throw new Error("ABC limitó temporalmente las solicitudes (HTTP 429).");
+    throw Object.assign(new Error("ABC limitó temporalmente las solicitudes (HTTP 429)."), { rateLimited: true });
   }
   if (response.status === 403) throw new Error("ABC bloqueó la consulta automática (HTTP 403).");
   if (!response.ok) throw new Error(`ABC respondió HTTP ${response.status}.`);
@@ -344,7 +345,10 @@ async function scrapeDirectCatalogPage(page = 1) {
   for (const productUrl of pageUrls) {
     try {
       products.push(await scrapeProduct(productUrl));
-    } catch {
+    } catch (error) {
+      // Si ABC limita las solicitudes, las demás fichas también fallarían y
+      // esperar los reintentos de cada una tomaría horas.
+      if (error.rateLimited) throw error;
       // Un producto retirado o malformado no debe abortar toda la sincronización.
     }
   }

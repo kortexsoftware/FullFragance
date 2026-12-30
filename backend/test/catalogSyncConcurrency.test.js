@@ -10,7 +10,7 @@ stub('../src/data/ownOffersDatabase', {
 });
 let peak = 0;
 const releases = [];
-stub('../src/data/catalogDatabase', { replaceProducts: async () => {} });
+stub('../src/data/catalogDatabase', { replaceProducts: async () => {}, listCatalogFingerprints: async () => new Map() });
 stub('../src/models/catalogRepository', { invalidateCatalogCache: () => {} });
 for (const name of ['paris', 'abc', 'silk', 'elite']) {
   stub(`../src/services/${name}Scraper`, { scrapeDirectCatalogPage: async () => {
@@ -33,7 +33,7 @@ test('queue limits concurrent stores, deduplicates and releases slots after fail
   assert.equal(getCatalogSyncJob(jobs[3].id).phase, 'queued');
   releases[1]();
   await tick();
-  assert.equal(getCatalogSyncJob(jobs[1].id).status, 'failed');
+  assert.equal(getCatalogSyncJob(jobs[1].id).status, 'partial');
   assert.equal(getCatalogSyncJob(jobs[3].id).phase, 'scraping');
   releases.forEach(release => release());
   await tick();

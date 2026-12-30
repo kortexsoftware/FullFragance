@@ -54,6 +54,7 @@ export function OverviewSection() {
   const visibleBrands = stats.brands.slice(page * BRANDS_PER_PAGE, (page + 1) * BRANDS_PER_PAGE);
   const maxBrand = stats.brands[0]?.[1] ?? 1;
   const failedStores = ADMIN_STORES.filter((store) => syncState[store.source]?.failed);
+  const partialStores = ADMIN_STORES.filter((store) => !syncState[store.source]?.running && syncState[store.source]?.job?.status === "partial");
   const emptyStores = stats.stores.filter((store) => store.count === 0);
 
   return (
@@ -85,7 +86,7 @@ export function OverviewSection() {
         <StatCard icon="stores" label="Tiendas con productos" value={`${stats.activeStores} / ${ADMIN_STORES.length}`} hint={<Link href="/admin/sincronizacion">Ver sincronización</Link>} progress={percent(stats.activeStores, ADMIN_STORES.length)} loading={loadingCatalog} />
       </div>
 
-      {(failedStores.length > 0 || emptyStores.length > 0 || anySyncRunning) && (
+      {(failedStores.length > 0 || partialStores.length > 0 || emptyStores.length > 0 || anySyncRunning) && (
         <section className={styles.alertPanel} aria-labelledby="alerts-title">
           <div>
             <h2 id="alerts-title">Requiere atención</h2>
@@ -94,6 +95,7 @@ export function OverviewSection() {
           <ul>
             {anySyncRunning && <li className={styles.alertInfo}>Hay una sincronización en curso.</li>}
             {failedStores.map((store) => <li key={`failed-${store.source}`} className={styles.alertError}>{store.name}: la última sincronización de esta sesión falló.</li>)}
+            {partialStores.map((store) => <li key={`partial-${store.source}`} className={styles.alertWarning}>{store.name}: corrida parcial. {syncState[store.source]?.message}</li>)}
             {emptyStores.map((store) => <li key={`empty-${store.source}`} className={styles.alertWarning}>{store.name}: no hay productos cargados.</li>)}
           </ul>
           <Link href="/admin/sincronizacion">Revisar sincronización <AdminIcon name="chevronRight" size={16} /></Link>

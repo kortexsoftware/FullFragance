@@ -110,6 +110,8 @@ Variables que el dueño puede configurar en Render:
 | `SCRAPER_CRON_SCHEDULE` | `0 4 * * *` | Frecuencia de sincronización. |
 | `SCRAPER_CRON_TIMEZONE` | `America/Santiago` | Zona horaria del cron. |
 | `SCRAPER_DISABLED_STORES` | vacío (todas activas) | Tiendas que este servidor no consulta, separadas por coma (`ripley` o `ripley-cl`). Vale para el cron, el panel y `sync:store`. No borra lo guardado ni impide subir el archivo de Ripley. |
+| `SCRAPER_RATE_LIMIT_RETRIES` | `3` | Esperas por consulta cuando una tienda responde HTTP 429; después la corrida queda parcial. |
+| `SCRAPER_MIN_CATALOG_RATIO` | `0.7` | Si una sincronización trae menos de esta fracción de lo guardado, conserva el catálogo anterior y queda «Parcial» con el motivo en el panel. Si una tienda se achicó de verdad, usa `0` para esa sincronización. No aplica a la subida de Ripley, que tiene su propio límite. |
 | `CATALOG_MIN_STORES` | `1` | Tiendas mínimas para guardar un perfume al sincronizar. `1` guarda todos; `2` deja fuera los de una sola tienda. |
 | `SCRAPER_CRON_STAGGER_MS` | `60000` | Separación entre inicios de tiendas. |
 

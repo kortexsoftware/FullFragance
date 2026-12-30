@@ -309,7 +309,8 @@ async function scrapeDirectCatalogPage(page = 1) {
       console.warn(`[lodoro] listado products.json falló (${error.message}); se usa UCP como respaldo.`);
       catalogMode = "ucp";
       resetCursorCache();
-      return scrapeUcpCatalogPage(1);
+      // El respaldo trae ~120 productos como máximo: no representa la tienda.
+      return { ...(await scrapeUcpCatalogPage(1)), incomplete: `${error.message} El respaldo UCP sólo trae una parte del catálogo.` };
     }
   }
   return catalogMode === "ucp" ? scrapeUcpCatalogPage(page) : scrapeShopifyCatalogPage(page);

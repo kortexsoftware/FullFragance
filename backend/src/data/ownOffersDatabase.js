@@ -102,13 +102,13 @@ async function finishRun(job) {
   });
 }
 
-async function failRun(job, error) {
+async function failRun(job, error, status = 'failed') {
   await transaction(async run => {
-    await run(`UPDATE own_offer_runs SET status='failed',finished_at=now(),scanned=$2,error=$3,
+    await run(`UPDATE own_offer_runs SET status=$4,finished_at=now(),scanned=$2,error=$3,
       unique_skus=(SELECT count(*) FROM own_offer_stage WHERE run_id=$1),
       eligible=(SELECT count(*) FROM own_offer_stage WHERE run_id=$1 AND (payload->>'eligible')::boolean),
       with_list_price=(SELECT count(*) FROM own_offer_stage WHERE run_id=$1 AND payload->>'list_price' IS NOT NULL)
-      WHERE id=$1`, [job.id, job.scanned, String(error.message).slice(0, 500)]);
+      WHERE id=$1`, [job.id, job.scanned, String(error.message).slice(0, 500), status]);
     await run('DELETE FROM own_offer_stage WHERE run_id=$1', [job.id]);
   });
 }

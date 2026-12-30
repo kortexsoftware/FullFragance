@@ -22,6 +22,7 @@ let replaceImpl = async () => {};
 
 stubModule("src/data/catalogDatabase", {
   replaceProducts: (...args) => replaceImpl(...args),
+  listCatalogFingerprints: async () => new Map(),
 });
 stubModule("src/models/catalogRepository", {
   invalidateCatalogCache: (source, products) => { events.push("invalidate"); invalidatedProducts.push({ source, products }); },

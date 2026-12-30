@@ -39,6 +39,6 @@ const timer = setInterval(() => {
     console.log(`[${source}] listo: ${job.imported} productos guardados.`);
     process.exit(0);
   }
-  console.error(`[${source}] falló: ${job.error}`);
+  console.error(`[${source}] ${job.status === "partial" ? "parcial" : "falló"}: ${job.error}`);
   process.exit(1);
 }, 1000);

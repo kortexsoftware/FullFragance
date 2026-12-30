@@ -1,6 +1,7 @@
 const fs = require("fs/promises");
 const path = require("path");
 const { stripHtml } = require("../utils/text");
+const { shopifyRetryDelayMs } = require("../utils/shopifyRateLimit");
 const {
   alishaUserAgent,
   alishaMinDelayMs,
@@ -70,9 +71,10 @@ async function fetchJson(url, retryCount = 0) {
   }
 
   if (response.status === 429) {
-    const retryAfter = Number(response.headers.get("retry-after") || 0);
-    if (retryCount < scraperRateLimitRetries && retryAfter > 0 && retryAfter <= 60) {
-      await sleep(retryAfter * 1000);
+    const wait = shopifyRetryDelayMs(response.headers.get("retry-after"), retryCount, scraperRateLimitRetries);
+    if (wait !== null) {
+      await response.body?.cancel();
+      await sleep(wait);
       return fetchJson(safeUrl, retryCount + 1);
     }
     throw new Error("Alisha Perfumes limitó temporalmente las solicitudes (HTTP 429).");
