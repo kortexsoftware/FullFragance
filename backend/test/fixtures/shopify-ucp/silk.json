@@ -1,0 +1,282 @@
+{
+  "result": {
+    "structuredContent": {
+      "products": [
+        {
+          "id": "gid://shopify/Product/10342537003225",
+          "title": "Al Wataniah Sabah Al Khair Dubai Woman Body Mist 90 ml",
+          "description": {
+            "html": "Al Wataniah Sabah Al Khair Dubai Woman Body Mist 90 ml es una bruma corporal femenina de carácter dulce y envolvente, diseñada para perfumar delicadamente la piel. Su perfil gourmand combina suavidad y calidez, ofreciendo una sensación reconfortante y elegante para el uso cotidiano. Notas de salida: Vainilla caramelizada, sal marina y frutos secos tostados.Notas de corazón: Chocolate blanco y haba tonkaNotas de fondo: Ámbar, sándalo y almizcle blanco. Aroma: DulceGénero: MujerOcasión: Día/Noche"
+          },
+          "url": "https://silkperfumes.cl/products/al-wataniah-sabah-al-khair-dubai-woman-body-mist-90-ml",
+          "handle": "al-wataniah-sabah-al-khair-dubai-woman-body-mist-90-ml",
+          "price_range": {
+            "min": {
+              "amount": 5990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 5990,
+              "currency": "CLP"
+            }
+          },
+          "list_price_range": {
+            "min": {
+              "amount": 13190,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 13190,
+              "currency": "CLP"
+            }
+          },
+          "variants": [
+            {
+              "id": "gid://shopify/ProductVariant/50683330625753",
+              "sku": "AWTN8",
+              "title": "Default Title",
+              "description": {
+                "html": "Al Wataniah Sabah Al Khair Dubai Woman Body Mist 90 ml es una bruma corporal femenina de carácter dulce y envolvente, diseñada para perfumar delicadamente la piel. Su perfil gourmand combina suavidad y calidez, ofreciendo una sensación reconfortante y elegante para el uso cotidiano. Notas de salida: Vainilla caramelizada, sal marina y frutos secos tostados.Notas de corazón: Chocolate blanco y haba tonkaNotas de fondo: Ámbar, sándalo y almizcle blanco. Aroma: DulceGénero: MujerOcasión: Día/Noche"
+              },
+              "price": {
+                "amount": 5990,
+                "currency": "CLP"
+              },
+              "list_price": {
+                "amount": 13190,
+                "currency": "CLP"
+              },
+              "availability": {
+                "available": true
+              },
+              "options": [
+                {
+                  "name": "Title",
+                  "label": "Default Title"
+                }
+              ],
+              "media": [
+                {
+                  "type": "image",
+                  "url": "https://cdn.shopify.com/s/files/1/0674/9614/9209/files/al-wataniah-sabah-al-khair-dubai-woman-body-mist-90ml-silk-perfumes.png?v=1791901886"
+                }
+              ],
+              "requires": {
+                "shipping": true
+              }
+            }
+          ],
+          "options": [
+            {
+              "name": "Title",
+              "values": [
+                {
+                  "label": "Default Title"
+                }
+              ]
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "url": "https://cdn.shopify.com/s/files/1/0674/9614/9209/files/al-wataniah-sabah-al-khair-dubai-woman-body-mist-90ml-silk-perfumes.png?v=1791901886"
+            }
+          ],
+          "categories": [
+            {
+              "value": "gid://shopify/TaxonomyCategory/hb-3-2-8",
+              "taxonomy": "shopify"
+            }
+          ],
+          "tags": [
+            "Mujer",
+            "OCT26",
+            "Árabe"
+          ],
+          "gift_card": false,
+          "collections": [
+            {
+              "id": "gid://shopify/Collection/415296749785",
+              "handle": "todos-los-productos",
+              "title": "Todos los Productos",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/415296782553",
+              "handle": "ofertas",
+              "title": "Ofertas",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/416846414041",
+              "handle": "perfumes",
+              "title": "Perfumes",
+              "description": {
+                "html": "Descubre una amplia selección de fragancias para cada estilo y ocasión. En Silk Perfumes encontrarás desde aromas frescos y ligeros hasta propuestas intensas, sofisticadas y envolventes, pensadas para expresar cada personalidad. Explora nuestra colección de perfumes 100% originales y encuentra ese perfume que se convertirá en tu próximo favorito."
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/416846938329",
+              "handle": "perfumes-de-mujer",
+              "title": "Perfumes de Mujer",
+              "description": {
+                "html": "Déjate envolver por la sofisticación de nuestra colección de perfumes de lujo y árabes para mujer, 100% originales.Cada fragancia refleja la esencia de la elegancia moderna con notas exquisitas, duraderas y profundamente femeninas. Descubre tu fragancia perfecta y eleva tu presencia con un toque de lujo."
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/416847397081",
+              "handle": "ofertas-en-perfumes",
+              "title": "Ofertas en Perfumes",
+              "description": {
+                "html": ""
+              }
+            }
+          ]
+        },
+        {
+          "id": "gid://shopify/Product/10342681805017",
+          "title": "Al Wataniah Bom Dia Rio Woman Body Mist 90 ml",
+          "description": {
+            "html": "Al Wataniah Bom Dia Rio Woman Body Mist 90 ml es una bruma corporal de carácter frutal, fresco y tropical, diseñada para aportar una sensación de vitalidad y frescura. Su perfil luminoso y delicadamente dulce ofrece una presencia alegre y versátil, ideal para el uso cotidiano. Inspirado en Sol de Janeiro Cheirosa ’62 Notas de salida: Pistacho Cremoso y Almendra.Notas de corazón: Notas Florales Suaves.Notas de fondo: Vainilla Suave y Caramelo Salado Aroma: DulceGénero: MujerOcasión: Día"
+          },
+          "url": "https://silkperfumes.cl/products/al-wataniah-bom-dia-rio-woman-body-mist-90-ml",
+          "handle": "al-wataniah-bom-dia-rio-woman-body-mist-90-ml",
+          "price_range": {
+            "min": {
+              "amount": 5990,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 5990,
+              "currency": "CLP"
+            }
+          },
+          "list_price_range": {
+            "min": {
+              "amount": 13190,
+              "currency": "CLP"
+            },
+            "max": {
+              "amount": 13190,
+              "currency": "CLP"
+            }
+          },
+          "variants": [
+            {
+              "id": "gid://shopify/ProductVariant/50683689533657",
+              "sku": "AWTN6",
+              "title": "Default Title",
+              "description": {
+                "html": "Al Wataniah Bom Dia Rio Woman Body Mist 90 ml es una bruma corporal de carácter frutal, fresco y tropical, diseñada para aportar una sensación de vitalidad y frescura. Su perfil luminoso y delicadamente dulce ofrece una presencia alegre y versátil, ideal para el uso cotidiano. Inspirado en Sol de Janeiro Cheirosa ’62 Notas de salida: Pistacho Cremoso y Almendra.Notas de corazón: Notas Florales Suaves.Notas de fondo: Vainilla Suave y Caramelo Salado Aroma: DulceGénero: MujerOcasión: Día"
+              },
+              "price": {
+                "amount": 5990,
+                "currency": "CLP"
+              },
+              "list_price": {
+                "amount": 13190,
+                "currency": "CLP"
+              },
+              "availability": {
+                "available": false
+              },
+              "options": [
+                {
+                  "name": "Title",
+                  "label": "Default Title"
+                }
+              ],
+              "media": [
+                {
+                  "type": "image",
+                  "url": "https://cdn.shopify.com/s/files/1/0674/9614/9209/files/al-wataniah-bom-dia-rio-woman-body-mist-90ml-silk-perfumes.png?v=1791904499"
+                }
+              ],
+              "requires": {
+                "shipping": true
+              }
+            }
+          ],
+          "options": [
+            {
+              "name": "Title",
+              "values": [
+                {
+                  "label": "Default Title"
+                }
+              ]
+            }
+          ],
+          "media": [
+            {
+              "type": "image",
+              "url": "https://cdn.shopify.com/s/files/1/0674/9614/9209/files/al-wataniah-bom-dia-rio-woman-body-mist-90ml-silk-perfumes.png?v=1791904499"
+            }
+          ],
+          "categories": [
+            {
+              "value": "gid://shopify/TaxonomyCategory/hb-3-2-8",
+              "taxonomy": "shopify"
+            }
+          ],
+          "tags": [
+            "Inspiración",
+            "Mujer",
+            "OCT26",
+            "Árabe"
+          ],
+          "gift_card": false,
+          "collections": [
+            {
+              "id": "gid://shopify/Collection/415296749785",
+              "handle": "todos-los-productos",
+              "title": "Todos los Productos",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/415296782553",
+              "handle": "ofertas",
+              "title": "Ofertas",
+              "description": {
+                "html": ""
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/416846414041",
+              "handle": "perfumes",
+              "title": "Perfumes",
+              "description": {
+                "html": "Descubre una amplia selección de fragancias para cada estilo y ocasión. En Silk Perfumes encontrarás desde aromas frescos y ligeros hasta propuestas intensas, sofisticadas y envolventes, pensadas para expresar cada personalidad. Explora nuestra colección de perfumes 100% originales y encuentra ese perfume que se convertirá en tu próximo favorito."
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/416846938329",
+              "handle": "perfumes-de-mujer",
+              "title": "Perfumes de Mujer",
+              "description": {
+                "html": "Déjate envolver por la sofisticación de nuestra colección de perfumes de lujo y árabes para mujer, 100% originales.Cada fragancia refleja la esencia de la elegancia moderna con notas exquisitas, duraderas y profundamente femeninas. Descubre tu fragancia perfecta y eleva tu presencia con un toque de lujo."
+              }
+            },
+            {
+              "id": "gid://shopify/Collection/416847397081",
+              "handle": "ofertas-en-perfumes",
+              "title": "Ofertas en Perfumes",
+              "description": {
+                "html": ""
+              }
+            }
+          ]
+        }
+      ],
+      "pagination": {
+        "has_next_page": false
+      }
+    }
+  }
+}

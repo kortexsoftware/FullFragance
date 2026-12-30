@@ -1,3 +1,4 @@
+const { createShopifyUcpCatalog, ucpToShopifyProduct, createShopifyUcpFallback } = require("./shopifyUcpCatalog");
 const { stripHtml } = require("../utils/text");
 const { shopifyRetryDelayMs } = require("../utils/shopifyRateLimit");
 const {
@@ -124,7 +125,7 @@ function normalizeProduct(product) {
   };
 }
 
-async function scrapeDirectCatalogPage(page = 1) {
+async function scrapeLegacyCatalogPage(page = 1) {
   const data = await fetchJson(buildLeparisCatalogPageUrl(page));
   const cards = Array.isArray(data.products) ? data.products : [];
   return {
@@ -135,7 +136,21 @@ async function scrapeDirectCatalogPage(page = 1) {
   };
 }
 
-async function scrapeProduct(productUrl) {
+const ucpCatalog = createShopifyUcpCatalog({
+  label: "Leparis", origin: "https://leparisparfums.com",
+  endpoint: () => "https://leparisparfums.com/api/ucp/mcp",
+  assertUrl: assertLeparisUrl,
+  normalizeProduct: (product) => normalizeProduct(ucpToShopifyProduct(product)),
+  userAgent: leparisUserAgent, minDelayMs: leparisMinDelayMs, maxDelayMs: leparisMaxDelayMs,
+  requestTimeoutMs: leparisRequestTimeoutMs, maxRetries: scraperRateLimitRetries,
+  boundedRetry: true, availabilityFilters: [false, true],
+  discardReason: "Fuera de la colección perfumes", missingReason: "Sin coincidencia UCP",
+});
+const { scrapeDirectCatalogPage, scrapeProduct, scrapePerfumeCatalog } = createShopifyUcpFallback(ucpCatalog, {
+  label: "leparis", legacyPage: scrapeLegacyCatalogPage, legacyProduct: scrapeLegacyProduct, normalizeProduct,
+});
+
+async function scrapeLegacyProduct(productUrl) {
   const url = new URL(assertLeparisUrl(productUrl));
   const match = url.pathname.match(/^\/products\/([^/]+?)(?:\.json)?$/i);
   if (!match) throw new Error("La URL debe apuntar a una ficha pública /products/{handle}.");
@@ -145,13 +160,6 @@ async function scrapeProduct(productUrl) {
 
 async function scrapeProductOrFallback(productUrl) {
   return { product: await scrapeProduct(productUrl), warning: null };
-}
-
-async function scrapePerfumeCatalog(maxProducts = 12) {
-  const limit = Math.min(Math.max(Number(maxProducts) || 12, 1), PAGE_SIZE);
-  const data = await fetchJson(buildLeparisCatalogPageUrl(1, limit));
-  const products = (Array.isArray(data.products) ? data.products : []).slice(0, limit).map(normalizeProduct);
-  return products.map((product) => ({ url: product.url, ok: true, product }));
 }
 
 module.exports = {
