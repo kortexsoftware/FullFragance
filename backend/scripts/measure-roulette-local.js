@@ -32,6 +32,7 @@ async function main() {
   });
   const combos = [];
   const coverage = [];
+  const seed = String(Math.floor(Date.now() / 300000));
   for (const budget of Object.keys(budgets)) for (const segment of ["", "arabic", "niche", "designer"]) for (const gender of ["", "Unisex", "Masculino", "Femenino"]) {
     const matching = rows.filter(r => (!segment || r.entry.segment === segment) && (!gender || r.entry.gender === gender));
     const before = matching.filter(r => r.comparable && r.photo && r.individual && r.real && r.stock && budgets[budget](r.beforePrice)).length;
@@ -44,7 +45,7 @@ async function main() {
       let page = 0;
       const started = performance.now();
       do {
-        const result = await getPool({ budget, segment, gender, seed: "12345", page: String(page) });
+        const result = await getPool({ budget, segment, gender, seed, page: String(page) });
         ids.push(...result.items.map(item => item.id));
         page++;
         if (!result.hasMore) break;

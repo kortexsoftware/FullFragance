@@ -22,13 +22,17 @@ const GENDERS = new Set(["Masculino", "Femenino", "Unisex"]);
 // Lo desconocido se ignora, igual que en la búsqueda del catálogo. Así también
 // se acota la cantidad de claves posibles en el caché.
 function parseRouletteParams(query = {}) {
-  const integer = (value, fallback, max) => typeof value === "string" && /^\d{1,10}$/.test(value) && Number(value) <= max ? Number(value) : fallback;
+  const window = Math.floor(Date.now() / CACHE_WINDOW_MS);
+  const requestedSeed = typeof query.seed === "string" && /^\d{1,10}$/.test(query.seed) ? Number(query.seed) : NaN;
+  const seed = requestedSeed === window || requestedSeed === window - 1 ? requestedSeed : window;
+  const requestedPage = typeof query.page === "string" && /^\d+$/.test(query.page) && Number.isSafeInteger(Number(query.page))
+    ? Number(query.page) : Number.MAX_SAFE_INTEGER;
   return {
     budget: Object.hasOwn(BUDGETS, String(query.budget)) ? String(query.budget) : "any",
     segment: PERFUME_SEGMENTS.includes(query.segment) ? query.segment : "",
     gender: GENDERS.has(query.gender) ? query.gender : "",
-    seed: integer(query.seed, Math.floor(Date.now() / CACHE_WINDOW_MS), 4294967295),
-    page: integer(query.page, 0, 1000000),
+    seed,
+    page: query.page === undefined ? 0 : requestedPage,
   };
 }
 
@@ -63,33 +67,42 @@ function seededRandom(seed) {
   };
 }
 
-async function buildDeck({ budget, segment, gender, seed }) {
-  const [index, products, links] = await Promise.all([getSearchIndex(), getProducts(), affiliateRepository.activeByProduct()]);
-  const candidates = index.flatMap((entry) => {
-    const { product, prices } = entry.item;
-    if (entry.isSet || product.priceIsMock || !product.imageUrl) return [];
-    if ((segment && entry.segment !== segment) || (gender && entry.gender !== gender)) return [];
-    const best = buyableOffers(prices)[0];
-    const affiliateLinks = [...new Set([product.id, ...(product.aliases || [])])].flatMap(id => links.get(id) || []);
-    const knownPrices = [best?.price, ...affiliateLinks.map(link => link.manualPrice)]
-      .filter(price => price > 0 && price < MAX_REALISTIC_PRICE);
-    const minPrice = knownPrices.length ? Math.min(...knownPrices) : null;
-    return (best || affiliateLinks.length) && (budget === "any" || (minPrice !== null && BUDGETS[budget](minPrice)))
-      ? [{ entry, affiliateLinks, minPrice }] : [];
-  });
-
-  // El índice no guarda los enlaces a las tiendas: se completan sólo para los elegidos.
-  const byId = new Map(products.map((product) => [product.id, product]));
-  candidates.sort((a, b) => a.entry.item.product.id.localeCompare(b.entry.item.product.id));
-  return { candidates: shuffle(candidates, seededRandom(seed)), byId, seed };
+function candidate(entry, links, { budget, segment, gender }) {
+  const { product, prices } = entry.item;
+  if (entry.isSet || product.priceIsMock || !product.imageUrl) return null;
+  if ((segment && entry.segment !== segment) || (gender && entry.gender !== gender)) return null;
+  const best = buyableOffers(prices)[0];
+  const affiliateLinks = [...new Set([product.id, ...(product.aliases || [])])].flatMap(id => links.get(id) || []);
+  const knownPrices = [best?.price, ...affiliateLinks.map(link => link.manualPrice)]
+    .filter(price => price > 0 && price < MAX_REALISTIC_PRICE);
+  const minPrice = knownPrices.length ? Math.min(...knownPrices) : null;
+  return (best || affiliateLinks.length) && (budget === "any" || (minPrice !== null && BUDGETS[budget](minPrice)))
+    ? { affiliateLinks, minPrice } : null;
 }
 
-function buildPool(deck, page) {
-  const { candidates, byId, seed } = deck;
-  const items = candidates.slice(page * POOL_SIZE, (page + 1) * POOL_SIZE).map(({ entry, affiliateLinks, minPrice }) => {
-    const product = byId.get(entry.item.product.id);
+async function buildDeck(filters) {
+  const [index, links] = await Promise.all([getSearchIndex(), affiliateRepository.activeByProduct()]);
+  const ids = index.filter(entry => candidate(entry, links, filters)).map(entry => entry.item.product.id).sort();
+  // El mazo sólo retiene identificadores, nunca productos ni el índice del catálogo.
+  return { ids: shuffle(ids, seededRandom(filters.seed)), seed: filters.seed };
+}
+
+async function buildPool(deck, page, filters) {
+  const { ids, seed } = deck;
+  const pageIds = ids.slice(page * POOL_SIZE, (page + 1) * POOL_SIZE);
+  const selected = new Set(pageIds);
+  const [index, products, links] = await Promise.all([getSearchIndex(), getProducts(), affiliateRepository.activeByProduct()]);
+  // Sólo la página en uso resuelve los productos y sus datos, hasta 200.
+  const entries = new Map(index.filter(entry => selected.has(entry.item.product.id)).map(entry => [entry.item.product.id, entry]));
+  const byId = new Map(products.filter(product => selected.has(product.id)).map(product => [product.id, product]));
+  const items = pageIds.flatMap(id => {
+    const entry = entries.get(id);
+    const details = entry && candidate(entry, links, filters);
+    const product = byId.get(id);
+    if (!details || !product) return [];
+    const { affiliateLinks, minPrice } = details;
     const offers = buyableOffers(pricesForProduct(product));
-    return {
+    return [{
       id: product.id,
       name: product.name,
       brand: product.brand,
@@ -102,18 +115,17 @@ function buildPool(deck, page) {
       offers: offers.map(({ storeId, storeName, price, productUrl }) => ({ storeId, storeName, price, productUrl })),
       affiliateLinks: affiliateLinks
         .map(({ id, affiliateUrl, manualPrice }) => ({ id, affiliateUrl, manualPrice })),
-    };
+    }];
   });
-  return { total: candidates.length, items, seed, page, hasMore: (page + 1) * POOL_SIZE < candidates.length };
+  return { total: ids.length, items, seed, page, hasMore: (page + 1) * POOL_SIZE < ids.length };
 }
 
-function getRoulettePool(query) {
+async function getRoulettePool(query) {
   const filters = parseRouletteParams(query);
   const key = `${filters.budget}|${filters.segment}|${filters.gender}|${filters.seed}`;
-  return rouletteCache.getOrLoad(`${key}|${filters.page}`, async () => {
-    const deck = await rouletteDeckCache.getOrLoad(key, () => buildDeck(filters));
-    return buildPool(deck, filters.page);
-  });
+  const deck = await rouletteDeckCache.getOrLoad(key, () => buildDeck(filters));
+  const page = Math.min(filters.page, Math.max(0, Math.ceil(deck.ids.length / POOL_SIZE) - 1));
+  return rouletteCache.getOrLoad(`${key}|${page}`, () => buildPool(deck, page, filters));
 }
 
 module.exports = { getRoulettePool, parseRouletteParams, POOL_SIZE };

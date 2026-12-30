@@ -6,7 +6,7 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const load = require("./load-source.cjs");
 const source = file => path.resolve(__dirname, "../src", file);
-const { pickPerfume, nextRoulettePick, reelDecoys, rouletteQuery, rouletteStoreCount, whatsappShareUrl, DEFAULT_FILTERS } = load(source("features/roulette/domain/roulette.ts"));
+const { pickPerfume, nextRoulettePick, resetRouletteSessions, reelDecoys, rouletteQuery, rouletteStoreCount, whatsappShareUrl, DEFAULT_FILTERS } = load(source("features/roulette/domain/roulette.ts"));
 
 const pool = (...ids) => ids.map(id => ({ id, imageUrl: `https://img.test/${id}.jpg` }));
 
@@ -95,6 +95,85 @@ test("cambiar filtros conserva los vistos y un fallo al pedir página permite re
   assert.equal(picked.completed, true);
   const empty = { pool: { total: 0, seed: 1, page: 0, hasMore: false, items: [] }, completed: false };
   assert.equal(await nextRoulettePick(empty, new Set(), null, async () => { throw new Error("no debe consultar"); }), null);
+});
+
+test("un giro carga como máximo una página aunque varias consecutivas estén vistas", async () => {
+  const seen = new Set(["a", "b", "c", "d"]);
+  const session = { pool: { total: 5, seed: 42, page: 0, hasMore: true, items: pool("a") }, completed: false };
+  const pages = ["a", "b", "c", "d", "nuevo"];
+  let calls = 0;
+  const fetchPool = async cursor => {
+    calls++;
+    return { total: 5, ...cursor, hasMore: cursor.page < 4, items: pool(pages[cursor.page]) };
+  };
+  for (let turn = 1; turn <= 3; turn++) {
+    assert.deepEqual(await nextRoulettePick(session, seen, "d", fetchPool), { pending: true });
+    assert.equal(calls, turn);
+    assert.equal(session.completed, false);
+  }
+  const picked = await nextRoulettePick(session, seen, "d", fetchPool);
+  assert.equal(calls, 4);
+  assert.equal(picked.item.id, "nuevo");
+  assert.equal(picked.completed, true);
+  // También si la primera carga ya viene vista, el giro no pide una segunda.
+  const empty = { pool: null, completed: false };
+  const result = await nextRoulettePick(empty, seen, "nuevo", async () => {
+    calls++;
+    return { total: 5, seed: 42, page: 0, hasMore: true, items: pool("a") };
+  });
+  assert.deepEqual(result, { pending: true });
+  assert.equal(calls, 5);
+});
+
+test("acepta la semilla canónica nueva del servidor conservando los vistos", async () => {
+  const seen = new Set(["a", "b"]);
+  const session = { pool: { total: 4, seed: 42, page: 1, hasMore: true, items: pool("a", "b") }, completed: false };
+  const picked = await nextRoulettePick(session, seen, "b", async () => ({ total: 4, seed: 44, page: 0, hasMore: true, items: pool("a", "c") }));
+  assert.equal(picked.item.id, "c");
+  let requested;
+  const next = await nextRoulettePick(session, seen, "c", async cursor => {
+    requested = cursor;
+    return { total: 4, ...cursor, hasMore: false, items: pool("b", "d") };
+  });
+  assert.deepEqual(requested, { seed: 44, page: 1 });
+  assert.equal(next.item.id, "d");
+  assert.equal(next.completed, true);
+});
+
+test("una semilla vencida reinicia el recorrido en otro giro sin encadenar cargas", async () => {
+  const seen = new Set(["a"]);
+  const session = { pool: { total: 4, seed: 42, page: 1, hasMore: true, items: pool("a") }, completed: false };
+  let calls = 0;
+  const pending = await nextRoulettePick(session, seen, "a", async () => {
+    calls++;
+    return { total: 4, seed: 44, page: 2, hasMore: false, items: pool("d") };
+  });
+  assert.deepEqual(pending, { pending: true });
+  assert.equal(calls, 1);
+  assert.equal(session.completed, false);
+  const picked = await nextRoulettePick(session, seen, "a", async cursor => {
+    calls++;
+    assert.deepEqual(cursor, { seed: 44, page: 0 });
+    return { total: 4, ...cursor, hasMore: true, items: pool("a", "b") };
+  });
+  assert.equal(calls, 2);
+  assert.equal(picked.item.id, "b");
+  assert.equal(session.restart, false);
+});
+
+test("el reset global conserva la precarga por defecto sin otra petición", async () => {
+  const initialPool = { total: 2, seed: 42, page: 0, hasMore: false, items: pool("a", "b") };
+  const query = rouletteQuery(DEFAULT_FILTERS);
+  const sessions = new Map([[query, { pool: { ...initialPool, page: 3 }, completed: true }], ["budget=any", { pool: null, completed: false }]]);
+  const seen = new Set(["a", "b"]);
+  resetRouletteSessions(sessions, seen, initialPool);
+  assert.equal(sessions.size, 1);
+  assert.equal(sessions.get(query).pool, initialPool);
+  assert.equal(seen.size, 0);
+  const picked = await nextRoulettePick(sessions.get(query), seen, "b", async () => { throw new Error("no debe consultar"); }, () => 0);
+  assert.equal(picked.item.id, "a");
+  resetRouletteSessions(sessions, seen, null);
+  assert.equal(sessions.size, 0);
 });
 
 test("la lista de la ruleta pone Mercado Libre primero, sin etiqueta de afiliado", () => {

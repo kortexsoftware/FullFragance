@@ -11,7 +11,7 @@ import { useImageFallback } from "@/shared/hooks/useImageFallback";
 import { affiliateOffers, OfferList } from "@/features/catalog/components/OfferList";
 import { concentrationLabel, genderLabel, money, segmentLabel, shortName, sizeLabel } from "@/features/catalog/domain/display";
 import {
-  BUDGET_OPTIONS, DEFAULT_FILTERS, GENDER_OPTIONS, nextRoulettePick, reelDecoys, rouletteQuery, rouletteStoreCount,
+  BUDGET_OPTIONS, DEFAULT_FILTERS, GENDER_OPTIONS, nextRoulettePick, reelDecoys, resetRouletteSessions, rouletteQuery, rouletteStoreCount,
   SEGMENT_OPTIONS, whatsappShareUrl, type RouletteFilters, type RouletteSession,
 } from "../domain/roulette";
 import styles from "./Roulette.module.css";
@@ -91,8 +91,7 @@ export function Roulette({ initialPool }: { initialPool: RoulettePool | null }) 
     setMessage("");
     const query = rouletteQuery(filters);
     if (sessions.get(query)?.completed && sessions.get(query)?.pool?.total) {
-      seen.current.clear();
-      sessions.clear();
+      resetRouletteSessions(sessions, seen.current, initialPool);
     }
     const session = sessions.get(query) || { pool: null, completed: false };
     sessions.set(query, session);
@@ -100,6 +99,11 @@ export function Roulette({ initialPool }: { initialPool: RoulettePool | null }) 
     try {
       const picked = await nextRoulettePick(session, seen.current, lastId.current,
         cursor => api.roulettePool(rouletteQuery(filters, cursor)));
+      if (picked?.pending) {
+        setMessage("Seguimos buscando perfumes que aún no viste. Vuelve a girar.");
+        setPhase(result ? "done" : "idle");
+        return;
+      }
       if (!picked) {
         setMessage(session.pool?.total
           ? "Ya viste todos los perfumes de estos filtros. Vuelve a girar para empezar de nuevo."

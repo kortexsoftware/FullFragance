@@ -118,7 +118,8 @@ test("GET /api/catalog/roulette es público y cacheable por cinco minutos", asyn
   }
 });
 
-test("todas las páginas de una semilla cubren cada id una sola vez y separan las claves de caché", async () => {
+test("todas las páginas de una semilla cubren cada id una sola vez y separan las claves de caché", async t => {
+  t.mock.method(Date, "now", () => 42 * 300000);
   reset(Array.from({ length: 451 }, (_, i) => product(`p${i}`, { matchedStores: 1 })));
   const first = await getRoulettePool({ seed: "42" });
   const second = await getRoulettePool({ seed: "42", page: "1" });
@@ -130,10 +131,63 @@ test("todas las páginas de una semilla cubren cada id una sola vez y separan la
   assert.equal(new Set(reached).size, 451);
   assert.deepEqual([...reached].sort(), products.map(p => p.id).sort());
   assert.equal(await getRoulettePool({ seed: "42", page: "1", utm: "x" }), second);
-  assert.notDeepEqual((await getRoulettePool({ seed: "43" })).items, first.items);
+  assert.notDeepEqual((await getRoulettePool({ seed: "41" })).items, first.items);
   invalidatePriceCaches();
   assert.deepEqual(await getRoulettePool({ seed: "42", page: "1" }), second, "misma mezcla tras vencer caché");
-  assert.deepEqual((await getRoulettePool({ seed: "42", page: "999" })).items, []);
+  assert.equal(await getRoulettePool({ seed: "42", page: "999" }), await getRoulettePool({ seed: "42", page: "2" }));
+});
+
+test("sólo acepta ventanas actual y anterior y normaliza páginas antes de crear claves", async t => {
+  t.mock.method(Date, "now", () => 100 * 300000);
+  reset(Array.from({ length: 451 }, (_, i) => product(`p${i}`)));
+  const { rouletteDeckCache, rouletteCache } = require("../src/models/priceCaches");
+  const readDeck = rouletteDeckCache.getOrLoad;
+  const readPage = rouletteCache.getOrLoad;
+  let deckBuilds = 0;
+  const pageKeys = new Set();
+  t.mock.method(rouletteDeckCache, "getOrLoad", (key, load) => readDeck(key, async () => { deckBuilds++; return load(); }));
+  t.mock.method(rouletteCache, "getOrLoad", (key, load) => { pageKeys.add(key); return readPage(key, load); });
+  const current = await getRoulettePool({});
+  const last = await getRoulettePool({ seed: "100", page: "2" });
+  for (const seed of ["0", "42", "98", "101", "4294967295", "oops", ["99", "100"]]) {
+    assert.equal(await getRoulettePool({ seed, page: "200" }), last);
+    assert.equal(await getRoulettePool({ seed }), current);
+  }
+  assert.equal(deckBuilds, 1, "semillas arbitrarias comparten un único cálculo");
+  for (const page of ["3", "1000000", "999999999999999999999999", "-1", "bad", ["1", "2"]]) {
+    assert.equal(await getRoulettePool({ seed: "100", page }), last);
+  }
+  assert.equal(pageKeys.size, 2, "sólo páginas canónicas entran en el caché");
+  const previous = await getRoulettePool({ seed: "99", page: "1" });
+  assert.equal(previous.seed, 99);
+  assert.equal(previous.page, 1);
+  assert.equal(deckBuilds, 2);
+  // El servidor conserva el límite real de página también al normalizar una semilla vencida.
+  t.mock.method(Date, "now", () => 102 * 300000);
+  const expired = await getRoulettePool({ seed: "100", page: "2" });
+  assert.equal(expired.seed, 102);
+  assert.equal(expired.page, 2);
+  reset([]);
+  assert.equal((await getRoulettePool({ page: "999" })).page, 0);
+});
+
+test("el mazo cacheado retiene sólo ids y las respuestas contienen sólo la página pedida", async t => {
+  reset(Array.from({ length: 451 }, (_, i) => product(`p${i}`)));
+  const { rouletteDeckCache } = require("../src/models/priceCaches");
+  const read = rouletteDeckCache.getOrLoad;
+  let cachedDeck;
+  t.mock.method(rouletteDeckCache, "getOrLoad", async (key, load) => { cachedDeck = await read(key, load); return cachedDeck; });
+  const first = await getRoulettePool({});
+  assert.deepEqual(Object.keys(cachedDeck).sort(), ["ids", "seed"]);
+  assert.equal(cachedDeck.ids.length, 451);
+  assert.equal(cachedDeck.ids.every(id => typeof id === "string"), true);
+  assert.equal(first.items.length, 200);
+  assert.equal(JSON.stringify(cachedDeck).includes("description"), false);
+  assert.equal(Buffer.byteLength(JSON.stringify(cachedDeck)) < 24 * 1024 * 1024, true);
+  let oversizedLoads = 0;
+  await read("oversized", async () => { oversizedLoads++; return { ids: ["x".repeat(24 * 1024 * 1024)], seed: 1 }; });
+  await read("oversized", async () => { oversizedLoads++; return { ids: [], seed: 1 }; });
+  assert.equal(oversizedLoads, 2, "el límite de bytes expulsa un mazo que no cabe");
 });
 
 test("Mercado Libre permite perfumes sin stock de tienda y sólo filtra presupuesto si conoce precio", async () => {
@@ -156,7 +210,7 @@ test("la semilla rota cada cinco minutos, valida cursores y separa filtros", asy
   assert.notEqual((await getRoulettePool({})).seed, first.seed);
   assert.deepEqual(ids(await getRoulettePool({ gender: "Unisex" })), ["a"]);
   for (const bad of ["-1", "1.5", "1e3", "999999999999", ["1", "2"]]) {
-    assert.equal(parseRouletteParams({ page: bad, seed: bad }).page, 0);
+    assert.equal((await getRoulettePool({ page: bad, seed: bad })).page, 0);
     assert.equal(parseRouletteParams({ page: bad, seed: bad }).seed, Math.floor(now / 300000));
   }
 });

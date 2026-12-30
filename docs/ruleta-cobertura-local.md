@@ -71,24 +71,24 @@ La ruleta admite una tienda con stock o un enlace activo de Mercado Libre, conse
 
 ## Cambios
 
-- backend/src/models/roulette.js:10, :24, :66, :87 y :110: grupos de 200, semilla que cambia cada cinco minutos, filtros sin mínimo de dos tiendas, ofertas de Mercado Libre y páginas de una mezcla determinista completa.
+- backend/src/models/roulette.js:10, :24, :70, :83 y :123: grupos de 200, semilla que cambia cada cinco minutos, filtros sin mínimo de dos tiendas, ofertas de Mercado Libre y páginas de una mezcla determinista completa. Sólo acepta la ventana actual y la anterior; normaliza otras semillas a la actual y páginas fuera de rango a la última antes de crear claves de caché.
 - backend/src/models/priceCaches.js:5: cachés de cinco minutos por filtros, semilla y página, con límites de entradas y bytes.
 - backend/src/controllers/catalogController.js:103: Cache-Control público con max-age=300, s-maxage=300 y stale-while-revalidate=300. La ruta /api/catalog/roulette ya existía y no necesitó cambios.
-- frontend/src/features/roulette/domain/roulette.ts:33 y :58: cursor canónico, recorrido de páginas y selección sólo entre perfumes sin mostrar.
-- frontend/src/features/roulette/components/Roulette.tsx:52, :93 y :110: conserva vistos al cambiar filtros, anuncia “Ya viste todos los perfumes de estos filtros” y reinicia al volver a girar. Los vistos duran mientras la página permanece abierta.
+- frontend/src/features/roulette/domain/roulette.ts:33, :58 y :65: cursor canónico, recorrido de páginas y selección sólo entre perfumes sin mostrar. El reset vuelve a guardar la precarga por defecto.
+- frontend/src/features/roulette/components/Roulette.tsx:52, :93 y :102: conserva vistos al cambiar filtros, anuncia “Ya viste todos los perfumes de estos filtros” y reinicia al volver a girar. Los vistos duran mientras la página permanece abierta. Si una página ya estaba vista, pide girar de nuevo en vez de encadenar cargas.
 - frontend/src/shared/api/client.ts:159 y frontend/src/shared/api/types.ts:127: conserva total, semilla, página y continuación en el cliente.
 - frontend/src/app/ruleta/page.tsx:11: ISR de cinco minutos con la primera página incluida; el primer giro no hace una petición adicional.
 - backend/scripts/measure-roulette-local.js:1: medición reproducible y verificación de los 48 conjuntos contra la base local, sólo lectura.
 
 ## Costo y comprobaciones
 
-No hay petición por giro mientras queden perfumes nuevos en la página cargada. Se pide la página siguiente al agotarla: alrededor de una petición pública cacheable por cada 200 resultados nuevos; el primer grupo por defecto viaja en el HTML. Si se cambia de filtros con muchos perfumes ya vistos, puede ser necesario saltar páginas completas sin resultados nuevos.
+No hay petición por giro mientras queden perfumes nuevos en la página cargada. Se pide la página siguiente al agotarla: alrededor de una petición pública cacheable por cada 200 resultados nuevos; el primer grupo por defecto viaja en el HTML. Si se cambia de filtros con muchos perfumes ya vistos, se pide como máximo una página por giro, sin bucles de solicitudes. Una mezcla vencida se recorre otra vez desde la página cero en un giro posterior, conservando los identificadores ya vistos.
 
-La mezcla se hace una vez en memoria por filtros y semilla; cada página sólo extrae hasta 200 elementos. No usa ORDER BY random(). La selección y el recorrido no hacen consultas SQL adicionales con el catálogo ya cargado; la reconstrucción y revalidación del catálogo siguen siendo las existentes.
+La mezcla se hace una vez en memoria por filtros y semilla; el mazo guarda sólo identificadores y su caché tiene un máximo de 24 MiB de datos serializados. Los productos se resuelven sólo para la página de hasta 200 elementos; sus respuestas tienen otro máximo de 16 MiB. No usa ORDER BY random(). La selección y el recorrido no hacen consultas SQL adicionales con el catálogo ya cargado; la reconstrucción y revalidación del catálogo siguen siendo las existentes.
 
 La comprobación local cubrió 48 combinaciones y 280 páginas; lecturas SQL adicionales: 0. Crear el índice en frío tomó 4167 ms. EXPLAIN ANALYZE de la lectura existente para Silk terminó con: Execution Time: 10.662 ms.
 
-Pruebas backend: 446, con 445 aprobadas y una omitida; ninguna fallida. Pruebas frontend: 177 aprobadas. Sintaxis JavaScript y git diff --check aprobados. Lint frontend sólo falla por el error previo permitido en MonitoringSection.tsx:41; no se modificó. Build frontend aprobado, usando una dirección local cerrada para evitar toda consulta al servicio desplegado; /ruleta quedó con revalidación de cinco minutos.
+Pruebas tras la revisión: backend 448, con 447 aprobadas y una omitida; ninguna fallida. Pruebas frontend: 181 aprobadas. Cubren semillas y páginas canónicas, máximo de una carga por giro, reinicio conservando la precarga, mazos formados sólo por ids y expulsión al superar el límite de memoria. Sintaxis JavaScript y git diff --check aprobados. Lint frontend sólo falla por el error previo permitido en MonitoringSection.tsx:41; no se modificó. Build frontend aprobado, usando una dirección local cerrada para evitar toda consulta al servicio desplegado; /ruleta quedó con revalidación de cinco minutos. La comprobación local posterior a la revisión volvió a recorrer las 48 combinaciones y 280 páginas, con cero SQL adicional en caliente.
 
 La cobertura exacta se verifica con un catálogo fijo. Si cambia el stock o se sincronizan perfumes entre páginas, cambia el conjunto elegible; el cliente sigue descartando identificadores ya mostrados.
 

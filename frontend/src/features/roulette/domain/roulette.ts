@@ -52,27 +52,39 @@ export function pickPerfume<T extends { id: string }>(pool: T[], seen: ReadonlyS
   return { item: choices[Math.floor(random() * choices.length)], exhausted: fresh.length <= 1 };
 }
 
-export type RouletteSession = { pool: RoulettePool | null; completed: boolean };
+export type RouletteSession = { pool: RoulettePool | null; completed: boolean; restart?: boolean };
 
-/** Sólo pide la próxima página cuando ya se usaron todos sus perfumes nuevos. */
+/** Reinicia la ronda sin perder el grupo que ya vino incluido en la página. */
+export function resetRouletteSessions(sessions: Map<string, RouletteSession>, seen: Set<string>, initialPool: RoulettePool | null) {
+  seen.clear();
+  sessions.clear();
+  if (initialPool) sessions.set(rouletteQuery(DEFAULT_FILTERS), { pool: initialPool, completed: false });
+}
+
+/** Cada giro puede pedir como máximo una página; nunca encadena solicitudes. */
 export async function nextRoulettePick(session: RouletteSession, seen: Set<string>, lastId: string | null,
   loadPool: (cursor?: { seed: number; page: number }) => Promise<RoulettePool>, random = Math.random) {
-  if (!session.pool) session.pool = await loadPool();
-  while (true) {
-    const pool = session.pool;
+  const choose = () => {
+    const pool = session.pool!;
     const picked = pickPerfume(pool.items, seen, lastId, random);
     if (picked) {
       seen.add(picked.item.id);
       session.completed = picked.exhausted && !pool.hasMore;
-      return { item: picked.item, pool: pool.items, completed: session.completed };
+      return { pending: false as const, item: picked.item, pool: pool.items, completed: session.completed };
     }
     if (!pool.hasMore) {
       session.completed = true;
       return null;
     }
-    // La semilla de la primera página se conserva incluso al pasar los 5 minutos.
-    session.pool = await loadPool({ seed: pool.seed, page: pool.page + 1 });
-  }
+    return { pending: true as const };
+  };
+  if (!session.restart && session.pool && (session.pool.items.some(item => !seen.has(item.id)) || !session.pool.hasMore)) return choose();
+  const current = session.pool;
+  session.pool = await loadPool(current ? { seed: current.seed, page: session.restart ? 0 : current.page + 1 } : undefined);
+  // Una semilla vencida cambia la mezcla: recorrerla desde cero, en el próximo giro.
+  session.restart = Boolean(current && current.seed !== session.pool.seed && session.pool.page > 0);
+  if (session.restart) return { pending: true as const };
+  return choose();
 }
 
 const DECOYS = 8;
