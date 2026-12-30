@@ -12,6 +12,7 @@ const {
   falabellaOfficialStoreUrls,
   falabellaSitemapFilesToScan,
   scraperMockPrices,
+  scraperRateLimitRetries,
 } = require("../config/env");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -33,7 +34,7 @@ function assertFalabellaUrl(value) {
   return url.toString();
 }
 
-async function fetchPage(url) {
+async function fetchPage(url, retryCount = 0) {
   if (falabellaFixtureDir) {
     const productId = new URL(url).pathname.match(/\/product\/(\d+)/)?.[1];
     const fixturePath = path.resolve(falabellaFixtureDir, productId ? `${productId}.html` : "catalog.html");
@@ -62,9 +63,9 @@ async function fetchPage(url) {
 
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after") || 0);
-    if (retryAfter > 0 && retryAfter <= 60) {
+    if (retryCount < scraperRateLimitRetries && retryAfter > 0 && retryAfter <= 60) {
       await sleep(retryAfter * 1000);
-      return fetchPage(url);
+      return fetchPage(url, retryCount + 1);
     }
     throw new Error("Falabella limitó temporalmente las solicitudes (HTTP 429).");
   }

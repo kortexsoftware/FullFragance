@@ -9,6 +9,7 @@ const {
   parisPerfumesUrl,
   parisSearchApiUrl,
   parisApplicationId,
+  scraperRateLimitRetries,
 } = require("../config/env");
 
 // Paris entrega 30 productos por página en el listado SSR. Usar ese listado
@@ -53,7 +54,7 @@ async function waitForRateLimit() {
   await sleep(Math.max(0, scheduledAt - Date.now()));
 }
 
-async function fetchPage(url) {
+async function fetchPage(url, retryCount = 0) {
   const safeUrl = assertParisUrl(url);
   if (parisFixtureDir) {
     const parsed = new URL(safeUrl);
@@ -91,9 +92,9 @@ async function fetchPage(url) {
 
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after") || 0);
-    if (retryAfter > 0 && retryAfter <= 60) {
+    if (retryCount < scraperRateLimitRetries && retryAfter > 0 && retryAfter <= 60) {
       await sleep(retryAfter * 1000);
-      return fetchPage(safeUrl);
+      return fetchPage(safeUrl, retryCount + 1);
     }
     throw new Error("Paris limitó temporalmente las solicitudes (HTTP 429).");
   }
@@ -300,7 +301,7 @@ function normalizeApiProduct(item) {
   };
 }
 
-async function fetchSearchApi(page = 1, pageSize = PAGE_SIZE) {
+async function fetchSearchApi(page = 1, pageSize = PAGE_SIZE, retryCount = 0) {
   const body = {
     filters: [{ key: "group_id", stringValues: ["blzPerfumes"] }],
     pagination: { page, pageSize },
@@ -332,9 +333,9 @@ async function fetchSearchApi(page = 1, pageSize = PAGE_SIZE) {
 
   if (response.status === 429) {
     const retryAfter = Number(response.headers.get("retry-after") || 0);
-    if (retryAfter > 0 && retryAfter <= 60) {
+    if (retryCount < scraperRateLimitRetries && retryAfter > 0 && retryAfter <= 60) {
       await sleep(retryAfter * 1000);
-      return fetchSearchApi(page, pageSize);
+      return fetchSearchApi(page, pageSize, retryCount + 1);
     }
     throw new Error("Paris limitó temporalmente las solicitudes (HTTP 429).");
   }

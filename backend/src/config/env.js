@@ -274,6 +274,11 @@ module.exports = {
     "https://www.hites.com/belleza/perfumes/",
   scraperMockPrices: process.env.SCRAPER_MOCK_PRICES !== "false" && process.env.NODE_ENV !== "production",
 
+  // Reintentos por solicitud cuando una tienda responde HTTP 429. Sin tope, una
+  // tienda que limita siempre dejaba su sincronización "en curso" para siempre
+  // y ocupaba uno de los tres cupos de la cola.
+  scraperRateLimitRetries: Math.max(0, Number(process.env.SCRAPER_RATE_LIMIT_RETRIES ?? 2)),
+
   // ── Scheduler de scraping (cron) ─────────────────────────────────
   catalogWarmupEnabled: process.env.CATALOG_WARMUP_ENABLED !== "false",
   scraperCronEnabled: process.env.SCRAPER_CRON_ENABLED === "true",
