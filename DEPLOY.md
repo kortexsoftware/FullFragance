@@ -117,6 +117,14 @@ Next pueden compartir cupo. Si crece el tráfico, usa un almacenamiento comparti
 y un canal de proxy autenticado para distinguir IP de clientes sin confiar en
 cabeceras enviadas por cualquier visitante.
 
+### 2.2.1 Tabla de calificaciones de tiendas
+
+No requiere ningún paso manual: al arrancar el backend se aplica
+`backend/scripts/migrations/005-store-ratings.sql`, que crea la tabla
+`store_ratings` si no existe. Las rutas `GET/POST /api/store-ratings` y
+`DELETE /api/store-ratings/:storeId` son públicas; para que los votos desde el
+dominio real funcionen, `FRONTEND_ORIGINS` debe incluir `https://fullfragance.cl`.
+
 ### 2.3 Sincronización de precios
 
 En el plan gratuito, Render duerme el servicio tras unos minutos sin tráfico, así que un cron interno no es confiable. Hoy la sincronización se ejecuta **una vez al día** a mano desde `https://fullfragance.cl/admin/sincronizacion`.
