@@ -1,0 +1,11 @@
+.note {
+  font-size: .92rem !important;
+  color: var(--on-surface-muted) !important;
+}
+.note a { color: var(--primary); font-weight: 600; }
+.footerNote {
+  padding-bottom: 48px;
+  color: var(--on-surface-muted);
+  font-size: .82rem;
+  line-height: 1.6;
+}

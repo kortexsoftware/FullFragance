@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/ofertas`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/solo-en-una-tienda`, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE_URL}/ruleta`, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${SITE_URL}/tiendas`, changeFrequency: "weekly", priority: 0.6 },
     // La campaña en curso sube de prioridad para que Google la recorra más.
     ...CAMPAIGNS.map(campaign => ({
       url: `${SITE_URL}/ofertas/${campaign.slug}`,

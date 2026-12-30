@@ -181,6 +181,16 @@ export const api = {
   saveQuiz: (scores: Record<string, number>) => request<{ recommendations: Recommendation[] }>("/users/me/scent-quiz", { method: "POST", body: JSON.stringify({ scores }) }),
   recommendations: () => request<{ source: string; recommendations: Recommendation[] }>("/users/me/recommendations"),
   reviews: () => request<{ reviews: import("./types").Review[] }>("/reviews", { authenticated: false, next: { revalidate: 3600 } }).then(data => data.reviews),
+  storeRatings: () => request<{ ratings: import("./types").StoreRating[] }>("/store-ratings", { authenticated: false, next: { revalidate: 60 } }).then(data => data.ratings),
+  rateStore: (storeId: string, score: number, website = "") => request<{ rating: import("./types").StoreRating }>("/store-ratings", {
+    method: "POST",
+    body: JSON.stringify({ storeId, score, website }),
+    authenticated: false,
+  }).then(data => data.rating),
+  removeStoreRating: (storeId: string) => request<{ rating: import("./types").StoreRating }>(`/store-ratings/${encodeURIComponent(storeId)}`, {
+    method: "DELETE",
+    authenticated: false,
+  }).then(data => data.rating),
   submitReview: (body: { name: string; body: string; website: string }) => request<{ message: string }>("/reviews", { method: "POST", body: JSON.stringify(body), authenticated: false }),
   adminReviews: () => request<{ pending: import("./types").Review[]; approved: import("./types").Review[] }>("/reviews/admin"),
   approveReview: (id: string) => request<{ review: import("./types").Review }>(`/reviews/admin/${encodeURIComponent(id)}/approve`, { method: "POST", body: "{}" }),

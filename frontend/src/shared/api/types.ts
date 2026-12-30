@@ -1,6 +1,7 @@
 export type User = { id: string; name: string; email: string; role?: "admin" | "customer"; hasPassword?: boolean; favorites: string[]; scentPreferences: { scores: Record<string, number> } | null };
 export type ApiOffer = { source: string; sku: string; price: number; available: boolean; productUrl: string; priceIsMock?: boolean };
 export type CatalogStats = { products: number; comparable: number; stores: string[] };
+export type StoreRating = { storeId: string; average: number | null; count: number };
 export type ApiNote = { id: string; name: string; family: string; description: string };
 export type ApiProduct = {
   id: string;

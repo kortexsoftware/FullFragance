@@ -10,7 +10,7 @@ export function isPublicGet(path: string, method = "GET", headers = new Headers(
   return /^\/catalog\/(search|suggest|stats|ids|notes|featured|deals-of-day|deal-of-day|price-drops|roulette|single-store)$/.test(pathname) ||
     /^\/catalog\/(similar|dupes)\/[^/]+$/.test(pathname) ||
     /^\/prices\/[^/]+$/.test(pathname) ||
-    ["/reviews", "/season", "/assistant/search", "/images/ripley"].includes(pathname);
+    ["/reviews", "/store-ratings", "/season", "/assistant/search", "/images/ripley"].includes(pathname);
 }
 
 export const PRIVATE_CACHE_HEADERS = { "Cache-Control": "private, no-store", Vary: "Cookie, Authorization" };
@@ -30,6 +30,7 @@ export function proxyVary(upstream: Response) {
 export function publicCacheTags(path: string) {
   const pathname = path.split("?")[0];
   if (pathname === "/reviews") return ["reviews", "home"];
+  if (pathname === "/store-ratings") return ["home"];
   if (pathname === "/season") return ["home"];
   const perfume = pathname.match(/^\/(?:prices|catalog\/(?:dupes|similar))\/([^/]+)$/);
   if (perfume) return ["catalog", `perfume:${decodeURIComponent(perfume[1])}`];

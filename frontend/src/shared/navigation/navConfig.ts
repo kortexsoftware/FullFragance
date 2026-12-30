@@ -19,6 +19,7 @@ export const HEADER_NAV_ITEMS: NavItem[] = [
   { href: "/dashboard?segment=niche", label: "Nicho" },
   { href: "/dashboard?segment=arabic", label: "Árabes" },
   { href: "/guias", label: "Guías" },
+  { href: "/tiendas", label: "Califica tiendas" },
   { href: "/dashboard", label: "Catálogo Completo", activeKey: "catalog" },
 ];
 
@@ -37,6 +38,7 @@ export const FOOTER_PLATFORM_ITEMS: NavItem[] = [
   { href: "/test", label: "Test olfativo", requiresAuth: true },
   { href: "/recomendaciones", label: "Recomendaciones", requiresAuth: true },
   { href: "/favoritos", label: "Favoritos" },
+  { href: "/tiendas", label: "Calificar tiendas" },
 ];
 
 export function filterNavItems(items: NavItem[], user: User | null): NavItem[] {
