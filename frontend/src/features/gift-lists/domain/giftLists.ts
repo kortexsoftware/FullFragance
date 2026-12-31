@@ -41,6 +41,33 @@ export function giftListShareUrl(ids: string[], name: string, message = ""): str
   return `${SITE_URL}/listas${query ? `?${query}` : ""}`;
 }
 
+export type GiftListPreview = { title: string; description: string; ogImage: string };
+
+/** Vista previa al compartir: se deriva de la URL y del resumen de precios real. */
+export function giftListPreview(ids: string[], name: string, message: string, summary?: GiftListResult["summary"] | null): GiftListPreview {
+  const cleanIds = cleanGiftIds(ids);
+  const cleanName = cleanGiftText(name, MAX_NAME);
+  const title = cleanName || "Lista de regalos";
+  const note = cleanGiftText(message, MAX_MESSAGE);
+  const total = summary?.pricedCount && summary.count > 0 && summary.pricedCount === summary.count
+    ? ` Desde $${summary.cheapestTotal.toLocaleString("es-CL")} en total.`
+    : "";
+  const count = cleanIds.length;
+  const base = count
+    ? `Mira ${count} ${count === 1 ? "perfume" : "perfumes"} de mi lista "${title}" en FullFragance.`
+    : `Mira mi lista "${title}" en FullFragance.`;
+  const params = new URLSearchParams();
+  if (cleanIds.length) params.set("ids", cleanIds.join(","));
+  if (cleanName) params.set("nombre", cleanName);
+  if (note) params.set("mensaje", note);
+  const query = params.toString();
+  return {
+    title: `${title} | FullFragance`,
+    description: `${base}${total}${note ? ` ${note}` : ""} Compara precios y tiendas.`,
+    ogImage: `/api/og/lista${query ? `?${query}` : ""}`,
+  };
+}
+
 export function giftListShareData(ids: string[], name: string, message: string, summary?: GiftListResult["summary"] | null): ShareData {
   const title = cleanGiftText(name, MAX_NAME) || "Lista de regalos";
   const total = summary?.pricedCount && summary.pricedCount === summary.count ? ` Desde $${summary.cheapestTotal.toLocaleString("es-CL")} en total.` : "";
