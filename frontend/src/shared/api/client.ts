@@ -181,6 +181,7 @@ export const api = {
   saveQuiz: (scores: Record<string, number>) => request<{ recommendations: Recommendation[] }>("/users/me/scent-quiz", { method: "POST", body: JSON.stringify({ scores }) }),
   recommendations: () => request<{ source: string; recommendations: Recommendation[] }>("/users/me/recommendations"),
   reviews: () => request<{ reviews: import("./types").Review[] }>("/reviews", { authenticated: false, next: { revalidate: 3600 } }).then(data => data.reviews),
+  giftList: (ids: string[]) => request<import("./types").GiftListResult>(`/catalog/gift-list${ids.length ? `?ids=${ids.map(encodeURIComponent).join(",")}` : ""}`, { authenticated: false, next: { revalidate: 300 } }),
   storeRatings: () => request<{ ratings: import("./types").StoreRating[] }>("/store-ratings", { authenticated: false, next: { revalidate: 60 } }).then(data => data.ratings),
   rateStore: (storeId: string, score: number, website = "") => request<{ rating: import("./types").StoreRating }>("/store-ratings", {
     method: "POST",

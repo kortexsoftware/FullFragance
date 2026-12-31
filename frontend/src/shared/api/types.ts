@@ -2,6 +2,27 @@ export type User = { id: string; name: string; email: string; role?: "admin" | "
 export type ApiOffer = { source: string; sku: string; price: number; available: boolean; productUrl: string; priceIsMock?: boolean };
 export type CatalogStats = { products: number; comparable: number; stores: string[] };
 export type StoreRating = { storeId: string; average: number | null; count: number };
+export type GiftListItem = {
+  id: string;
+  name: string;
+  brand: string;
+  unit: string;
+  imageUrl: string | null;
+  minPrice: number | null;
+  bestStore: { storeId: string; storeName: string; price: number } | null;
+  prices: ApiPrice[];
+};
+export type GiftListResult = {
+  ids: string[];
+  items: GiftListItem[];
+  summary: {
+    count: number;
+    pricedCount: number;
+    cheapestTotal: number;
+    bestSingleStore: { storeId: string; storeName: string; total: number; count: number } | null;
+    savingsPct: number | null;
+  };
+};
 export type ApiNote = { id: string; name: string; family: string; description: string };
 export type ApiProduct = {
   id: string;

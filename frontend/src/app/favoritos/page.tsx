@@ -19,6 +19,9 @@ export default function FavoritesPage() {
         />
         <div className={`container ${styles.main}`}>
           <FeatureTabs active="favoritos" />
+          <p className={styles.giftCta}>
+            ¿Regalando perfumes? <a href="/listas">Arma una lista para regalar y compártela</a> con los precios de hoy.
+          </p>
           <FavoritesCatalog className={styles.grid} />
         </div>
       </main>

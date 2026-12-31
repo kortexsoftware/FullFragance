@@ -198,6 +198,7 @@ export function HeaderNav({ active, summaries }: { active?: "catalog" | "test"; 
           <Link prefetch={false} href="/solo-en-una-tienda">Solo en una tienda</Link>
           <Link prefetch={false} href="/guias">Guías</Link>
           <Link prefetch={false} href="/tiendas">Califica tiendas</Link>
+          <Link prefetch={false} href="/listas">Listas para regalar</Link>
         </div>
       </nav>
 

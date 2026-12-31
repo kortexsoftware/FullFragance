@@ -6,6 +6,14 @@
   padding-bottom: 72px;
 }
 
+.giftCta {
+  margin: 0 0 24px;
+  color: var(--on-surface-muted);
+  font-size: .9rem;
+}
+.giftCta a { color: var(--primary); font-weight: 700; text-decoration: none; }
+.giftCta a:hover { text-decoration: underline; }
+
 /* ─── Grid ───────────────────────────────────────────── */
 
 .grid {

@@ -88,7 +88,13 @@ const nextConfig: NextConfig = {
       source: "/solo-en-una-tienda",
       has: [{ type: "query" as const, key }],
       headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
-    }))];
+    })),
+    // Los enlaces de listas compartidas no deben indexarse con ids arbitrarios.
+    {
+      source: "/listas",
+      has: [{ type: "query" as const, key: "ids" }],
+      headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+    }];
   },
 };
 

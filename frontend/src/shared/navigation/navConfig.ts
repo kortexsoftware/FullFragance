@@ -1,6 +1,6 @@
 import type { User } from "@/shared/api/types";
 
-export type FeatureTabId = "dashboard" | "recomendaciones" | "test" | "favoritos";
+export type FeatureTabId = "dashboard" | "recomendaciones" | "test" | "favoritos" | "listas";
 
 
 export type NavItem = {
@@ -29,6 +29,7 @@ export const FEATURE_TABS: NavItem[] = [
   { href: "/recomendaciones", label: "Para ti", requiresAuth: true, tabId: "recomendaciones" },
   { href: "/test", label: "Notas olfativas", requiresAuth: true, tabId: "test" },
   { href: "/favoritos", label: "Mis favoritos", tabId: "favoritos" },
+  { href: "/listas", label: "Listas para regalar", tabId: "listas" },
 ];
 
 /** Enlaces del footer en la columna Plataforma. */
@@ -39,6 +40,7 @@ export const FOOTER_PLATFORM_ITEMS: NavItem[] = [
   { href: "/recomendaciones", label: "Recomendaciones", requiresAuth: true },
   { href: "/favoritos", label: "Favoritos" },
   { href: "/tiendas", label: "Calificar tiendas" },
+  { href: "/listas", label: "Listas para regalar" },
 ];
 
 export function filterNavItems(items: NavItem[], user: User | null): NavItem[] {
