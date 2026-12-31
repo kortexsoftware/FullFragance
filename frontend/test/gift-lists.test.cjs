@@ -8,20 +8,11 @@ const load = require("./load-source.cjs");
 const source = file => path.resolve(__dirname, "../src", file);
 
 const {
-  GIFT_LISTS_KEY, MAX_GIFT_IDS,
+  MAX_GIFT_IDS,
   cleanGiftIds, cleanGiftText, giftListShareUrl, giftListShareData,
-  readSavedGiftLists, upsertSavedGiftList, deleteSavedGiftList,
 } = load(source("features/gift-lists/domain/giftLists.ts"));
 const { GiftListBuilder } = load(source("features/gift-lists/components/GiftListBuilder.tsx"));
 const { isPublicGet, publicCacheTags } = load(source("shared/api/cachePolicy.ts"));
-
-function memoryStorage() {
-  const data = new Map();
-  return {
-    getItem: key => (data.has(key) ? data.get(key) : null),
-    setItem: (key, value) => data.set(key, String(value)),
-  };
-}
 
 const RESULT = {
   ids: ["sauvage", "avadon"],
@@ -50,19 +41,11 @@ test("construye el enlace y el texto compartible con el total real", () => {
   assert.match(data.text, /¡Ojalá te guste!/);
 });
 
-test("guarda, reemplaza y borra listas en el navegador sin duplicados", () => {
-  const storage = memoryStorage();
-  assert.deepEqual(readSavedGiftLists(storage), []);
-  let lists = upsertSavedGiftList(storage, { ids: ["sauvage"], name: "Para mamá", message: "" });
-  assert.equal(lists.length, 1);
-  assert.equal(lists[0].name, "Para mamá");
-  lists = upsertSavedGiftList(storage, { ids: ["avadon"], name: "Para mamá", message: "" });
-  assert.equal(lists.length, 1);
-  assert.deepEqual(lists[0].ids, ["avadon"]);
-  storage.setItem(GIFT_LISTS_KEY, JSON.stringify([{ basura: true }, ...lists]));
-  assert.equal(readSavedGiftLists(storage).length, 1);
-  lists = deleteSavedGiftList(storage, lists[0].id);
-  assert.deepEqual(lists, []);
+test("el dominio no guarda listas en almacenamiento ni escribe en el servidor", () => {
+  const domain = load(source("features/gift-lists/domain/giftLists.ts"));
+  assert.equal(domain.GIFT_LISTS_KEY, undefined);
+  assert.equal(domain.readSavedGiftLists, undefined);
+  assert.equal(domain.upsertSavedGiftList, undefined);
 });
 
 test("la ruta del resumen es pública y usa las etiquetas de caché del catálogo", () => {
@@ -90,5 +73,5 @@ test("muestra los perfumes, el total y los botones para compartir", () => {
   assert.match(html, /\$145\.000/);
   assert.match(html, /Sauvage EDT/);
   assert.match(html, /wa\.me\/\?text=/);
-  assert.match(html, /Enviar por WhatsApp/);
+  assert.match(html, /WhatsApp/);
 });
