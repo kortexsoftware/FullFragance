@@ -13,7 +13,7 @@ Rutas de https://fullfragance.cl, para qué sirven y cómo las trata Google. Si 
 | `/ofertas/[slug]` | Landing por fecha comercial (navidad, cyber-y-black-friday, dia-de-la-madre, dia-del-padre, san-valentin), definida en `frontend/src/features/campaigns/campaigns.ts`. URL fija todo el año; el año del título se calcula solo | Sí (prioridad 0.9 si está activa) | `BreadcrumbList`, `FAQPage`, `ItemList` |
 | `/ruleta` | Ruleta de perfumes: elige uno al azar por presupuesto, categoría y público, con modo a ciegas | Sí | — |
 | `/tiendas` | Calificación de las tiendas del comparador del 1 al 5 por parte de los visitantes, con promedio y cantidad de votos | Sí | `BreadcrumbList` |
-| `/listas` | Armado y compartición de listas de regalo de perfumes, con precio junto a cada uno y totales calculados desde precios vigentes (sin guardar listas en el servidor) | Sí (los enlaces con `?ids=` llevan `noindex`) | — |
+| `/listas` | Armado y compartición de listas de regalo de perfumes, con precio junto a cada uno y totales calculados desde precios vigentes (sin guardar listas en el servidor); acepta `?add=<id>` desde la ficha y muestra vista previa dinámica al compartir | Sí (los enlaces con `?ids=` llevan `noindex`, pero conservan `canonical: /listas` y metadatos Open Graph/Twitter) | — |
 | `/guias` | Índice de guías | Sí | — |
 | `/guias/[slug]` | Guía editorial con perfumes en vivo | Sí | `Article`, `BreadcrumbList` |
 | `/como-comparamos` | Metodología: tiendas, agrupación, orden | Sí | — |
@@ -54,6 +54,7 @@ Bloqueado en `robots.txt` y protegido por rol de administrador:
 | `/sitemap.xml` | `frontend/src/app/sitemap.ts` (se regenera cada hora) |
 | `/robots.txt` | `frontend/src/app/robots.ts` |
 | `/opengraph-image`, `/twitter-image` | Imagen por defecto al compartir en redes |
+| `/api/og/lista?ids=...` | Miniatura PNG 1200×630 generada al vuelo con el nombre, la cantidad y los precios vigentes de una lista compartida (`Cache-Control` público 300 s; sin datos guardados) |
 | `/ads.txt` | `frontend/public/ads.txt` (AdSense) |
 | `/google*.html` | Verificación de Search Console |
 

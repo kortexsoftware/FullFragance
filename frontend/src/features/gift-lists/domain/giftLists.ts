@@ -56,6 +56,7 @@ export function giftListPreview(ids: string[], name: string, message: string, su
   const base = count
     ? `Mira ${count} ${count === 1 ? "perfume" : "perfumes"} de mi lista "${title}" en FullFragance.`
     : `Mira mi lista "${title}" en FullFragance.`;
+  const noteText = note ? ` ${note}${/[.!?…]$/.test(note) ? "" : "."}` : "";
   const params = new URLSearchParams();
   if (cleanIds.length) params.set("ids", cleanIds.join(","));
   if (cleanName) params.set("nombre", cleanName);
@@ -63,7 +64,7 @@ export function giftListPreview(ids: string[], name: string, message: string, su
   const query = params.toString();
   return {
     title: `${title} | FullFragance`,
-    description: `${base}${total}${note ? ` ${note}` : ""} Compara precios y tiendas.`,
+    description: `${base}${total}${noteText} Compara precios y tiendas.`,
     ogImage: `/api/og/lista${query ? `?${query}` : ""}`,
   };
 }
