@@ -10,6 +10,7 @@ const {
   cleanGiftIds, giftListPreview, MAX_GIFT_IDS,
 } = load(source("features/gift-lists/domain/giftLists.ts"));
 const { GET } = load(source("app/api/og/lista/route.tsx"));
+const { generateMetadata } = load(source("app/listas/page.tsx"));
 
 const RESULT = {
   ids: ["sauvage", "avadon"],
@@ -84,6 +85,38 @@ test("si el backend no responde, la imagen se genera sin mostrar un total invent
   const size = await pngSize(await GET(new Request("https://fullfragance.cl/api/og/lista?ids=sauvage&nombre=Regalo")));
   assert.equal(size.width, 1200);
   assert.equal(calls.length, 1);
+});
+
+test("los metadatos de una lista compartida muestran el total real y no la indexan", async t => {
+  const calls = mockGiftList(t, RESULT);
+  const meta = await generateMetadata({ searchParams: Promise.resolve({
+    ids: "sauvage,avadon,../secreto", nombre: "Regalo para mamá", mensaje: "¡Ojalá te guste!",
+  }) });
+  assert.equal(meta.title, "Regalo para mamá | FullFragance");
+  assert.equal(meta.description, "Mira 2 perfumes de mi lista \"Regalo para mamá\" en FullFragance. Desde $145.000 en total. ¡Ojalá te guste! Compara precios y tiendas.");
+  assert.deepEqual(meta.robots, { index: false, follow: true });
+  assert.deepEqual(meta.alternates, { canonical: "/listas" });
+  assert.match(meta.openGraph.images[0].url, /^\/api\/og\/lista\?ids=sauvage%2Cavadon/);
+  assert.equal(meta.twitter.card, "summary_large_image");
+  assert.equal(calls.length, 1);
+});
+
+test("/listas sin ids conserva los metadatos base e indexables", async t => {
+  const calls = mockGiftList(t, RESULT);
+  const meta = await generateMetadata({ searchParams: Promise.resolve({ add: "sauvage" }) });
+  assert.equal(meta.title, "Arma una lista de regalos de perfumes | FullFragance");
+  assert.equal(meta.robots, undefined);
+  assert.equal(meta.openGraph, undefined);
+  assert.equal(calls.length, 0);
+});
+
+test("si el backend falla, los metadatos no inventan un total", async t => {
+  mockGiftList(t, () => { throw new Error("sin backend"); });
+  const meta = await generateMetadata({ searchParams: Promise.resolve({ ids: "sauvage", nombre: "Regalo" }) });
+  assert.equal(meta.title, "Regalo | FullFragance");
+  assert.doesNotMatch(meta.description, /Desde|\$/);
+  assert.deepEqual(meta.robots, { index: false, follow: true });
+  assert.ok(meta.openGraph.images[0].url.startsWith("/api/og/lista?ids=sauvage"));
 });
 
 test("el generador es portátil y de sólo lectura (sin archivos locales ni escrituras)", () => {

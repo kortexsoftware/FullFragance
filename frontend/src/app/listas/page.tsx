@@ -4,7 +4,7 @@ import { Header } from "@/shared/components/Header";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { FeatureTabs } from "@/shared/components/FeatureTabs";
 import { api } from "@/shared/api/client";
-import { cleanGiftIds, cleanGiftText, MAX_MESSAGE, MAX_NAME } from "@/features/gift-lists/domain/giftLists";
+import { cleanGiftIds, cleanGiftText, giftListPreview, MAX_MESSAGE, MAX_NAME } from "@/features/gift-lists/domain/giftLists";
 import { GiftListBuilder } from "@/features/gift-lists/components/GiftListBuilder";
 
 export const revalidate = 3600;
@@ -21,9 +21,22 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const params = await searchParams;
-  // Los enlaces compartidos pueden tener miles de combinaciones: no los indexamos.
-  if (first(params.ids)) return { ...baseMetadata, robots: { index: false, follow: true } };
-  return baseMetadata;
+  const ids = cleanGiftIds(first(params.ids));
+  // Los enlaces compartidos pueden tener miles de combinaciones: no los indexamos,
+  // pero sí mostramos una vista previa fiel al abrirlos en WhatsApp o redes.
+  if (!ids.length) return baseMetadata;
+  const name = cleanGiftText(first(params.nombre), MAX_NAME);
+  const message = cleanGiftText(first(params.mensaje), MAX_MESSAGE);
+  const result = await api.giftList(ids).catch(() => null);
+  const preview = giftListPreview(ids, name, message, result?.summary);
+  return {
+    ...baseMetadata,
+    title: preview.title,
+    description: preview.description,
+    robots: { index: false, follow: true },
+    openGraph: { title: preview.title, description: preview.description, images: [{ url: preview.ogImage, width: 1200, height: 630, alt: preview.title }] },
+    twitter: { card: "summary_large_image", title: preview.title, description: preview.description, images: [preview.ogImage] },
+  };
 }
 
 export default async function GiftListsPage({ searchParams }: { searchParams: SearchParams }) {
