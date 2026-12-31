@@ -16,6 +16,7 @@ import { affiliateOffers, OfferList } from "./OfferList";
 import { DupePanel } from "./DupePanel";
 import { FavoriteButton } from "./FavoriteButton";
 import { ShareProduct } from "./ShareProduct";
+import { giftListAddUrl } from "@/features/gift-lists/domain/giftLists";
 import { PriceInsightPanel } from "./PriceInsightPanel";
 import { WatchButton } from "./CatalogCard";
 import { ACCOUNTS_ENABLED } from "@/shared/auth/accounts";
@@ -386,7 +387,14 @@ export function ProductDetail({ productId, backHref: backHrefProp, initialResult
             )}
           </div>
 
-          <ShareProduct productId={product.id} name={`${product.brand} ${title}${tags.length ? ` · ${tags.join(" · ")}` : ""}`} price={best?.price} />
+          <div className={d.shareRow}>
+            <ShareProduct productId={product.id} name={`${product.brand} ${title}${tags.length ? ` · ${tags.join(" · ")}` : ""}`} price={best?.price} />
+            <Link prefetch={false} className={d.giftListLink} href={giftListAddUrl(product.id)}
+              aria-label={`Agregar ${product.brand} ${title} a una lista de regalo`}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2" /><path d="M12 8v13M3 12h18M12 8H8.5a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8Zm0 0h3.5a2.5 2.5 0 1 0 0-5C13 3 12 8 12 8Z" /></svg>
+              Agregar a lista de regalo
+            </Link>
+          </div>
 
           {best ? (
             <div className={d.bestBox}>

@@ -9,9 +9,10 @@ const source = file => path.resolve(__dirname, "../src", file);
 
 const {
   MAX_GIFT_IDS,
-  cleanGiftIds, cleanGiftText, giftListShareUrl, giftListShareData,
+  cleanGiftIds, cleanGiftText, giftListAddUrl, giftListShareUrl, giftListShareData,
 } = load(source("features/gift-lists/domain/giftLists.ts"));
 const { GiftListBuilder } = load(source("features/gift-lists/components/GiftListBuilder.tsx"));
+const { ProductDetail } = load(source("features/catalog/components/ProductDetail.tsx"));
 const { isPublicGet, publicCacheTags } = load(source("shared/api/cachePolicy.ts"));
 
 const RESULT = {
@@ -39,6 +40,27 @@ test("construye el enlace y el texto compartible con el total real", () => {
   assert.equal(data.title, "Regalo para mamá | FullFragance");
   assert.match(data.text, /\$145\.000/);
   assert.match(data.text, /¡Ojalá te guste!/);
+});
+
+test("el enlace desde la ficha precarga un solo id válido en /listas", () => {
+  assert.equal(giftListAddUrl("sauvage"), "/listas?add=sauvage");
+  assert.equal(giftListAddUrl("  one-million  "), "/listas?add=one-million");
+  assert.equal(giftListAddUrl("../secreto"), "/listas");
+  assert.equal(giftListAddUrl(""), "/listas");
+});
+
+test("la ficha del perfume ofrece agregarlo a una lista de regalo junto a compartir", () => {
+  const html = renderToStaticMarkup(React.createElement(ProductDetail, {
+    productId: "sauvage",
+    initialResult: {
+      product: { id: "sauvage", name: "Sauvage EDT", brand: "Dior", unit: "100 ml" },
+      prices: [{ storeId: "paris-cl", storeName: "Paris", price: 80000, available: true }],
+      history: [],
+    },
+  }));
+  assert.match(html, /href="\/listas\?add=sauvage"/);
+  assert.match(html, /Agregar a lista de regalo/);
+  assert.match(html, /Enviar por WhatsApp/);
 });
 
 test("el dominio no guarda listas en almacenamiento ni escribe en el servidor", () => {

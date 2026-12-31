@@ -23,6 +23,12 @@ export function cleanGiftText(value: string | undefined, max: number): string {
   return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
+/** Enlace desde la ficha de un perfume para abrir /listas con ese id precargado. */
+export function giftListAddUrl(id: string): string {
+  const clean = cleanGiftIds([id])[0];
+  return clean ? `/listas?add=${encodeURIComponent(clean)}` : "/listas";
+}
+
 /** La lista entera vive en el enlace: no hay tabla ni sesión que la guarde. */
 export function giftListShareUrl(ids: string[], name: string, message = ""): string {
   const params = new URLSearchParams();

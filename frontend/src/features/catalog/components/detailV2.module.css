@@ -28,6 +28,10 @@
 .tags { display: flex; gap: 8px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
 .tags li { padding: 6px 12px; border-radius: 999px; background: var(--chip-bg); border: 1px solid var(--card-border); font-size: 13px; color: var(--text); }
 .metaLine { display: none; margin: 0; font-size: 13px; color: var(--muted); }
+.shareRow { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px 20px; }
+.giftListLink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+.giftListLink:hover { text-decoration-thickness: 2px; }
+.giftListLink:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }
 
 .bestBox { padding: 20px 22px; border-radius: 18px; background: var(--band-bg); border: 1px solid color-mix(in srgb, var(--accent-text) 35%, var(--card-border)); display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 .bestText { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
