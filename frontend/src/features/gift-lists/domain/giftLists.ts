@@ -88,7 +88,11 @@ export function upsertSavedGiftList(storage: SimpleStorage | null | undefined, e
   const lists = readSavedGiftLists(storage);
   const signature = entry.ids.join(",");
   const name = cleanGiftText(entry.name, MAX_NAME);
-  const rest = lists.filter(list => !(list.name === name && list.ids.join(",") === signature));
+  // Si la persona edita una lista ya guardada (cambia perfumes o mensaje),
+  // reemplaza la entrada en vez de acumular duplicados con el mismo nombre.
+  const rest = lists.filter(list => name
+    ? list.name !== name
+    : list.name !== "" || list.ids.join(",") !== signature);
   const next: SavedGiftList = {
     id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     name,

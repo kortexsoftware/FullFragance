@@ -13,6 +13,7 @@ Rutas de https://fullfragance.cl, para qué sirven y cómo las trata Google. Si 
 | `/ofertas/[slug]` | Landing por fecha comercial (navidad, cyber-y-black-friday, dia-de-la-madre, dia-del-padre, san-valentin), definida en `frontend/src/features/campaigns/campaigns.ts`. URL fija todo el año; el año del título se calcula solo | Sí (prioridad 0.9 si está activa) | `BreadcrumbList`, `FAQPage`, `ItemList` |
 | `/ruleta` | Ruleta de perfumes: elige uno al azar por presupuesto, categoría y público, con modo a ciegas | Sí | — |
 | `/tiendas` | Calificación de las tiendas del comparador del 1 al 5 por parte de los visitantes, con promedio y cantidad de votos | Sí | `BreadcrumbList` |
+| `/listas` | Armado y compartición de listas de regalo de perfumes, con totales calculados desde precios vigentes | Sí (los enlaces con `?ids=` llevan `noindex`) | — |
 | `/guias` | Índice de guías | Sí | — |
 | `/guias/[slug]` | Guía editorial con perfumes en vivo | Sí | `Article`, `BreadcrumbList` |
 | `/como-comparamos` | Metodología: tiendas, agrupación, orden | Sí | — |

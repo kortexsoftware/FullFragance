@@ -11,6 +11,7 @@ Comparador de precios de perfumes originales en Chile. Reúne el mismo perfume p
 - **Ficha de perfume** (`/perfumes/[id]`): precios por tienda (con stock primero), datos del perfume y enlace directo a cada tienda. Sólo las comparaciones en siete o más tiendas se indexan y muestran anuncios.
 - **Guías** (`/guias`): artículos propios con filas de perfumes cargadas en vivo desde el catálogo. Se agregan en `frontend/src/features/guides/guides.ts`.
 - **Calificación de tiendas** (`/tiendas`): cualquier visitante puede calificar del 1 al 5 a cada tienda, cambiar o retirar su voto sin cuenta, y ver el promedio. Los votos son anónimos (hash de la sesión, sin IP guardada) y se crean automáticamente en Postgres (`scripts/migrations/005-store-ratings.sql`).
+- **Listas para regalar** (`/listas`): arma una lista de perfumes, compártela por enlace o WhatsApp y muestra los precios vigentes de cada perfume. `GET /api/catalog/gift-list?ids=...` calcula el total más barato y la mejor tienda única para comprar todo junto, solo con ofertas con stock; las listas propias se guardan en el navegador sin cuenta.
 - **Páginas institucionales**: `/sobre-nosotros`, `/como-comparamos`, `/politica-de-datos`, `/politica-de-uso`.
 - **Cuentas** (opcionales): registro, login con Google, favoritos, test olfativo y recomendaciones.
 - **Panel de administración** (`/admin`): sincronización de tiendas, revisión del catálogo y métricas.
