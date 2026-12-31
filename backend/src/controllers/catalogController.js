@@ -4,6 +4,7 @@ const catalogSearch = require("../models/catalogSearch");
 const { getPriceDrops } = require("../models/priceDrops");
 const { getRoulettePool } = require("../models/roulette");
 const { getSingleStorePage } = require("../models/singleStore");
+const { getGiftList } = require("../models/giftList");
 
 // El catálogo se refresca por cron cada varias horas, así que el navegador y el
 // CDN pueden servirlo sin volver a golpear el backend durante la navegación.
@@ -119,6 +120,18 @@ async function singleStore(req, res, next) {
   }
 }
 
+// Lista para regalar: precios vigentes de los perfumes elegidos y cuánto
+// conviene comprarlos juntos en una sola tienda.
+async function giftList(req, res, next) {
+  try {
+    const result = await getGiftList(req.query.ids);
+    catalogCacheHeader(res, 300);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // Búsqueda paginada del catálogo: filtros, orden y opciones de los selectores
 // se resuelven aquí y sólo viaja la página pedida.
 async function searchProducts(req, res, next) {
@@ -174,4 +187,4 @@ async function stats(_req, res, next) {
   }
 }
 
-module.exports = { listNotes, listProducts, featuredProducts, dealOfDay, dealsOfDay, priceDrops, roulette, singleStore, searchProducts, suggest, productIds, stats, similarProducts, catalogCacheHeader };
+module.exports = { listNotes, listProducts, featuredProducts, dealOfDay, dealsOfDay, priceDrops, roulette, singleStore, giftList, searchProducts, suggest, productIds, stats, similarProducts, catalogCacheHeader };
