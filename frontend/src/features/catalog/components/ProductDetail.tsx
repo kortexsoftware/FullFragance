@@ -15,6 +15,7 @@ import d from "./detailV2.module.css";
 import { affiliateOffers, OfferList } from "./OfferList";
 import { DupePanel } from "./DupePanel";
 import { FavoriteButton } from "./FavoriteButton";
+import { ShareProduct } from "./ShareProduct";
 import { PriceInsightPanel } from "./PriceInsightPanel";
 import { WatchButton } from "./CatalogCard";
 import { ACCOUNTS_ENABLED } from "@/shared/auth/accounts";
@@ -384,6 +385,8 @@ export function ProductDetail({ productId, backHref: backHrefProp, initialResult
               </>
             )}
           </div>
+
+          <ShareProduct productId={product.id} name={`${product.brand} ${title}${tags.length ? ` · ${tags.join(" · ")}` : ""}`} price={best?.price} />
 
           {best ? (
             <div className={d.bestBox}>
