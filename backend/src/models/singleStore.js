@@ -8,6 +8,7 @@ const { countStores } = require("./storeCount");
 const { singleStoreCache } = require("./priceCaches");
 
 const PAGE_SIZE = 24;
+const MIN_PRICE = 10000;
 const MAX_RESULTS = 240;
 const MAX_PAGE = MAX_RESULTS / PAGE_SIZE;
 const MERCADO_LIBRE = "Mercado Libre";
@@ -43,6 +44,9 @@ function onlyStoreOf(prices, meliLinks) {
 async function loadSingles() {
   const [index, links] = await Promise.all([getSearchIndex(), affiliateRepository.activeByProduct()]);
   return index.flatMap(({ item, segment }) => {
+    // La portada y el listado muestran sólo precios conocidos sobre $10.000.
+    // Se filtra antes de contar, ordenar y paginar para no dejar huecos.
+    if (!Number.isFinite(item.minPrice) || item.minPrice <= MIN_PRICE) return [];
     const { product, prices } = item;
     const meliLinks = [...new Set([product.id, ...(product.aliases || [])])].flatMap((id) => links.get(id) || []);
     const store = onlyStoreOf(prices, meliLinks);
