@@ -247,6 +247,7 @@ const openapi = {
       get: {
         tags: ["Precios"],
         summary: "Perfumes disponibles en exactamente una tienda (24 por pagina, 240 como maximo)",
+        description: "Sólo incluye productos con precio conocido mayor a $10.000 CLP. El mínimo se aplica antes de contar, ordenar y paginar los resultados.",
         parameters: [
           { name: "segment", in: "query", schema: { type: "string", enum: ["designer", "niche", "arabic"] } },
           { name: "store", in: "query", schema: { type: "string" }, description: "Nombre de una tienda, o Mercado Libre." },
