@@ -57,7 +57,8 @@ function shapeProduct(product) {
 
 function computeNotesRecommendations(products, notesCatalog, selectedIds, { gender = "", limit = DEFAULT_LIMIT } = {}) {
   const selectedSet = new Set(selectedIds);
-  const selectedNotes = notesCatalog.filter(note => selectedSet.has(note.id));
+  const notesById = new Map(notesCatalog.map(note => [note.id, note]));
+  const selectedNotes = selectedIds.map(id => notesById.get(id)).filter(Boolean);
   const selectedOrder = new Map(selectedIds.map((id, index) => [id, index]));
 
   const items = [];
