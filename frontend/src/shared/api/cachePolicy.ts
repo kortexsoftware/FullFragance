@@ -7,7 +7,7 @@ export function isPublicGet(path: string, method = "GET", headers = new Headers(
     const query = new URLSearchParams(path.split("?")[1]);
     return Boolean(query.get("ids")) && [...query.keys()].every(key => key === "ids");
   }
-  return /^\/catalog\/(search|suggest|stats|ids|notes|featured|deals-of-day|deal-of-day|price-drops|roulette|single-store|gift-list)$/.test(pathname) ||
+  return /^\/catalog\/(search|suggest|stats|ids|notes|featured|deals-of-day|deal-of-day|price-drops|roulette|single-store|gift-list|by-notes)$/.test(pathname) ||
     /^\/catalog\/(similar|dupes)\/[^/]+$/.test(pathname) ||
     /^\/prices\/[^/]+$/.test(pathname) ||
     ["/reviews", "/store-ratings", "/season", "/assistant/search", "/images/ripley"].includes(pathname);
