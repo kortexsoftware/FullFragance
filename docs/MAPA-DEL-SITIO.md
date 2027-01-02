@@ -14,6 +14,7 @@ Rutas de https://fullfragance.cl, para qué sirven y cómo las trata Google. Si 
 | `/ruleta` | Ruleta de perfumes: elige uno al azar por presupuesto, categoría y público, con modo a ciegas | Sí | — |
 | `/tiendas` | Calificación de las tiendas del comparador del 1 al 5 por parte de los visitantes, con promedio y cantidad de votos | Sí | `BreadcrumbList` |
 | `/listas` | Armado y compartición de listas de regalo de perfumes, con precio junto a cada uno y totales calculados desde precios vigentes (sin guardar listas en el servidor); acepta `?add=<id>` desde la ficha y muestra vista previa dinámica al compartir | Sí (los enlaces con `?ids=` llevan `noindex`, pero conservan `canonical: /listas` y metadatos Open Graph/Twitter) | — |
+| `/notas` | Selector público de notas olfativas favoritas; recomienda perfumes reales que coinciden con esas notas (precio y tiendas), sin guardar datos | Sí (los enlaces con `?notes=` llevan `noindex, follow` y conservan `canonical: /notas`) | — |
 | `/guias` | Índice de guías | Sí | — |
 | `/guias/[slug]` | Guía editorial con perfumes en vivo | Sí | `Article`, `BreadcrumbList` |
 | `/como-comparamos` | Metodología: tiendas, agrupación, orden | Sí | — |
