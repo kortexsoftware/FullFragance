@@ -24,6 +24,34 @@ export type GiftListResult = {
   };
 };
 export type ApiNote = { id: string; name: string; family: string; description: string };
+
+export type NoteRecommendationProduct = {
+  id: string;
+  name: string;
+  brand: string;
+  unit: string;
+  imageUrl: string | null;
+  minPrice: number | null;
+  storeCount: number;
+  notes: string[];
+  notesInferred: boolean;
+};
+
+export type NoteRecommendation = {
+  product: NoteRecommendationProduct;
+  score: number;
+  matchedNotes: ApiNote[];
+  reason: string;
+};
+
+export type NotesRecommendationResult = {
+  ids: string[];
+  selectedNotes: ApiNote[];
+  total: number;
+  items: NoteRecommendation[];
+  gender: "" | "Masculino" | "Femenino" | "Unisex";
+  limit: number;
+};
 export type ApiProduct = {
   id: string;
   name: string;

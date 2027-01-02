@@ -182,6 +182,14 @@ export const api = {
   recommendations: () => request<{ source: string; recommendations: Recommendation[] }>("/users/me/recommendations"),
   reviews: () => request<{ reviews: import("./types").Review[] }>("/reviews", { authenticated: false, next: { revalidate: 3600 } }).then(data => data.reviews),
   giftList: (ids: string[]) => request<import("./types").GiftListResult>(`/catalog/gift-list${ids.length ? `?ids=${ids.map(encodeURIComponent).join(",")}` : ""}`, { authenticated: false, next: { revalidate: 300 } }),
+  recommendationsByNotes: (ids: string[], options: { gender?: "" | "Masculino" | "Femenino" | "Unisex"; limit?: number } = {}) => {
+    const params = new URLSearchParams();
+    if (ids.length) params.set("notes", ids.join(","));
+    if (options.gender) params.set("gender", options.gender);
+    if (options.limit) params.set("limit", String(options.limit));
+    const query = params.toString();
+    return request<import("./types").NotesRecommendationResult>(`/catalog/by-notes${query ? `?${query}` : ""}`, { authenticated: false, next: { revalidate: 300 } });
+  },
   storeRatings: () => request<{ ratings: import("./types").StoreRating[] }>("/store-ratings", { authenticated: false, next: { revalidate: 60 } }).then(data => data.ratings),
   rateStore: (storeId: string, score: number, website = "") => request<{ rating: import("./types").StoreRating }>("/store-ratings", {
     method: "POST",
