@@ -5,6 +5,7 @@ const { getPriceDrops } = require("../models/priceDrops");
 const { getRoulettePool } = require("../models/roulette");
 const { getSingleStorePage } = require("../models/singleStore");
 const { getGiftList } = require("../models/giftList");
+const { getRecommendationsByNotes } = require("../models/notesByPreference");
 
 // El catálogo se refresca por cron cada varias horas, así que el navegador y el
 // CDN pueden servirlo sin volver a golpear el backend durante la navegación.
@@ -130,6 +131,20 @@ async function giftList(req, res, next) {
   } catch (err) {
     next(err);
   }
+} 
+
+// Perfumes que más coinciden con notas olfativas elegidas por el usuario.
+async function recommendationsByNotes(req, res, next) {
+  try {
+    const result = await getRecommendationsByNotes(req.query.notes, {
+      gender: req.query.gender,
+      limit: req.query.limit,
+    });
+    catalogCacheHeader(res, 300);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
 }
 
 // Búsqueda paginada del catálogo: filtros, orden y opciones de los selectores
@@ -187,4 +202,4 @@ async function stats(_req, res, next) {
   }
 }
 
-module.exports = { listNotes, listProducts, featuredProducts, dealOfDay, dealsOfDay, priceDrops, roulette, singleStore, giftList, searchProducts, suggest, productIds, stats, similarProducts, catalogCacheHeader };
+module.exports = { listNotes, listProducts, featuredProducts, dealOfDay, dealsOfDay, priceDrops, roulette, singleStore, giftList, recommendationsByNotes, searchProducts, suggest, productIds, stats, similarProducts, catalogCacheHeader };
